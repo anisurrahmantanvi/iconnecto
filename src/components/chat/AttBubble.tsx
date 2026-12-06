@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { CalendarPlus, Eye, ExternalLink, FileText, Globe, MapPin, UserRound, X } from 'lucide-react'
@@ -22,18 +22,37 @@ function Img({ path }: { path: string }) {
   )
 }
 
+const ONCE_SECONDS = 15
+
 /** A photo that can be seen only once by each receiver. The picture is never kept in the chat after it is opened. */
 function OnceImg({ messageId }: { messageId?: string }) {
   const [tick, setTick] = useState(0)
   const [shot, setShot] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
+  const [holding, setHolding] = useState(false)
+  const [used, setUsed] = useState(0)
+  const usedRef = useRef(0)
   const st = useAsync(() => (messageId ? viewOnceState(messageId) : Promise.resolve(null)), [messageId, tick])
   useEffect(() => {
     if (!shot) return
     setScreenSecure(true)
-    const t = window.setTimeout(() => setShot(null), 45_000)
-    return () => { window.clearTimeout(t); setScreenSecure(false); setTick((n) => n + 1) }
+    usedRef.current = 0
+    setUsed(0)
+    const t = window.setTimeout(() => setShot(null), 45_000) // the link itself stops working after 45 seconds
+    const hide = () => setHolding(false)
+    document.addEventListener('visibilitychange', hide)
+    return () => { window.clearTimeout(t); document.removeEventListener('visibilitychange', hide); setHolding(false); setScreenSecure(false); setTick((n) => n + 1) }
   }, [shot])
+  // You can look for 15 seconds in total, and only while your finger is held on the screen.
+  useEffect(() => {
+    if (!shot || !holding) return
+    const id = window.setInterval(() => {
+      usedRef.current += 100
+      setUsed(usedRef.current)
+      if (usedRef.current >= ONCE_SECONDS * 1000) setShot(null)
+    }, 100)
+    return () => window.clearInterval(id)
+  }, [shot, holding])
   const s = st.data
   const open = async () => {
     if (!messageId) return
@@ -52,10 +71,21 @@ function OnceImg({ messageId }: { messageId?: string }) {
         <span className="grow"><strong style={{ display: 'block' }}>{s === 'opened' ? 'Opened' : 'Photo'}</strong><span className="small muted">{msg || label}</span></span>
       </button>
       {shot ? createPortal(
-        <div className="once-view" role="dialog" aria-label="View once photo" onContextMenu={(e) => e.preventDefault()}>
-          <img src={shot} alt="View once photo" draggable={false} />
-          <button type="button" className="once-view__x" aria-label="Close" onClick={() => setShot(null)}><X size={22} aria-hidden /></button>
-          <span className="once-view__note small">View once · closes by itself</span>
+        <div
+          className="once-view"
+          role="dialog"
+          aria-label="View once photo"
+          onContextMenu={(e) => e.preventDefault()}
+          onPointerDown={() => setHolding(true)}
+          onPointerUp={() => setHolding(false)}
+          onPointerCancel={() => setHolding(false)}
+          onPointerLeave={() => setHolding(false)}
+        >
+          <img src={shot} alt="View once photo" draggable={false} style={{ visibility: holding ? 'visible' : 'hidden' }} />
+          {!holding ? <span className="once-view__hint">Press and hold anywhere to see the photo</span> : null}
+          <span className="once-view__bar" aria-hidden><span style={{ width: `${Math.max(0, 100 - (used / (ONCE_SECONDS * 10)))}%` }} /></span>
+          <button type="button" className="once-view__x" aria-label="Close" onPointerDown={(e) => e.stopPropagation()} onClick={() => setShot(null)}><X size={22} aria-hidden /></button>
+          <span className="once-view__note small">View once · {Math.max(0, Math.ceil(ONCE_SECONDS - used / 1000))}s of viewing left</span>
         </div>,
         document.body,
       ) : null}
