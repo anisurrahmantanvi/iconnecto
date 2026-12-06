@@ -85,3 +85,11 @@ html.obsidian .tab[aria-selected='true'] { background: rgba(139, 92, 255, .28); 
 .ai__pic { display: block; width: 100%; max-width: 360px; border-radius: 14px; margin-bottom: 8px; }
 .ai__mode { background: var(--pm-green) !important; animation: none !important; }
 .ai__tools .ai__copy { display: inline-flex; align-items: center; gap: 4px; }
+
+/* View-once photo in chat */
+.att-once { width: 100%; text-align: left; cursor: pointer; border: 0; font: inherit; color: inherit; }
+.att-once[data-opened="true"], .att-once:disabled { opacity: .7; cursor: default; }
+.once-view { position: fixed; inset: 0; z-index: 9999; background: #000; display: grid; place-items: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.once-view img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+.once-view__x { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .2); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.once-view__note { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .75); }

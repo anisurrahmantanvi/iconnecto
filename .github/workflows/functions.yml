@@ -32,6 +32,8 @@ jobs:
         run: supabase functions deploy scan-post --no-verify-jwt --yes --project-ref "${{ inputs.project_ref }}"
       - name: Deploy login-username (sign in with a username; signed-out callers, email stays on the server)
         run: supabase functions deploy login-username --no-verify-jwt --yes --project-ref "${{ inputs.project_ref }}"
+      - name: Deploy view-once (opens a view-once chat photo once, for chat members only)
+        run: supabase functions deploy view-once --yes --project-ref "${{ inputs.project_ref }}"
       - name: Deploy log-login (records the IP of sign-ins, signed-in users only)
         run: supabase functions deploy log-login --yes --project-ref "${{ inputs.project_ref }}"
       - name: Deploy ai-chat (iConnecto AI; signed-in users only, needs secret GEMINI_API_KEY)

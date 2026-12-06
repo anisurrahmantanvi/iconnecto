@@ -35,7 +35,7 @@ export default function ChatMediaPage() {
         {res.loading ? <Spinner label="Loading" /> : null}
         {res.error ? <ErrorState message={res.error} onRetry={res.reload} /> : null}
         {res.data && !res.data.length ? <EmptyState title="Nothing here yet" /> : null}
-        {res.data?.map((x) => <GlassPanel key={x.id} padded><AttBubble att={x.att} /></GlassPanel>)}
+        {res.data?.map((x) => <GlassPanel key={x.id} padded><AttBubble att={x.att} messageId={x.id} /></GlassPanel>)}
       </div>
     </>
   )

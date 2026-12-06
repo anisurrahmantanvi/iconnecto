@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
  * No database column is needed. Files live in the private `chat-media` bucket (path chatId/senderId/file).
  */
 export type Att =
-  | { k: 'image' | 'file' | 'audio' | 'voice'; p: string; n: string; s: number; d?: number }
+  | { k: 'image' | 'file' | 'audio' | 'voice'; p: string; n: string; s: number; d?: number; o?: 1 }
   | { k: 'loc'; lat: number; lng: number }
   | { k: 'contact'; u: string; dn?: string }
   | { k: 'event'; t: string; at: string; w?: string }
@@ -35,7 +35,7 @@ export function previewOf(content: string): string {
   const { att, text } = parseAtt(content)
   if (!att) return content
   const label =
-    att.k === 'image' ? '📷 Photo' : att.k === 'file' ? `📄 ${att.n}` : att.k === 'audio' ? '🎵 Audio' : att.k === 'voice' ? '🎤 Voice message'
+    att.k === 'image' ? (att.o ? '📷 View once photo' : '📷 Photo') : att.k === 'file' ? `📄 ${att.n}` : att.k === 'audio' ? '🎵 Audio' : att.k === 'voice' ? '🎤 Voice message'
     : att.k === 'loc' ? '📍 Location' : att.k === 'contact' ? `👤 Contact @${att.u}` : `📅 ${(att as Extract<Att, { k: 'event' }>).t}`
   return text ? `${label} ${text}` : label
 }
@@ -49,9 +49,9 @@ function ext(name: string, type: string): string {
   return type.split('/')[1]?.split(';')[0] ?? 'bin'
 }
 
-export async function uploadChatFile(chatId: string, userId: string, file: Blob, name: string): Promise<string> {
+export async function uploadChatFile(chatId: string, userId: string, file: Blob, name: string, once = false): Promise<string> {
   if (file.size > MAX_UPLOAD) throw new Error('This file is bigger than 10 MB.')
-  const path = `${chatId}/${userId}/${crypto.randomUUID()}.${ext(name, file.type)}`
+  const path = `${chatId}/${userId}/${once ? 'once-' : ''}${crypto.randomUUID()}.${ext(name, file.type)}`
   const { error } = await supabase.storage.from('chat-media').upload(path, file, { contentType: (file.type || 'application/octet-stream').split(';')[0], upsert: false })
   if (error) throw new Error(error.message)
   return path
@@ -65,6 +65,21 @@ export async function signedUrl(path: string): Promise<string> {
   if (error || !data) throw new Error(error?.message ?? 'Could not open the file.')
   urlCache.set(path, { url: data.signedUrl, at: Date.now() })
   return data.signedUrl
+}
+
+export type OnceState = 'new' | 'opened' | 'sent' | null
+export async function viewOnceState(messageId: string): Promise<OnceState> {
+  const { data, error } = await supabase.rpc('view_once_state', { p_message: messageId })
+  return error ? null : ((data as OnceState) ?? null)
+}
+
+/** Opens a view-once photo: a link that works for under a minute. Throws 'opened' if this person has already seen it. */
+export async function openViewOnce(messageId: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('view-once', { body: { message_id: messageId } })
+  if (!error && data?.url) return data.url as string
+  let code = 'failed'
+  try { const b = await (error as { context?: Response } | null)?.context?.json(); if (b?.error) code = String(b.error) } catch { /* generic */ }
+  throw new Error(code)
 }
 
 /** Shrink big camera photos before upload (max 1600px, JPEG). Falls back to the original file. */

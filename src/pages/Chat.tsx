@@ -1,7 +1,7 @@
 import { PeerBadge } from '@/components/ui/PeerBadge'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertCircle, Archive, ArrowLeft, CalendarPlus, Camera, FileText, Flag, Handshake, Image as ImageIcon, Images, MapPin, MessageCircle, Mic, Music, Phone, PhoneMissed, Plus, Search, Send, ShieldCheck, Square, Timer, UserRound, Video, WifiOff, X } from 'lucide-react'
+import { AlertCircle, Archive, ArrowLeft, CalendarPlus, Camera, Eye, FileText, Flag, Handshake, Image as ImageIcon, Images, MapPin, MessageCircle, Mic, Music, Phone, PhoneMissed, Plus, Search, Send, ShieldCheck, Square, Timer, UserRound, Video, WifiOff, X } from 'lucide-react'
 import type { Message, MessageReaction } from '@/types/db'
 import { useMe } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
@@ -108,6 +108,7 @@ export default function ChatPage() {
   const recTimer = useRef<number | null>(null)
   const recCancel = useRef(false)
   const galleryIn = useRef<HTMLInputElement>(null)
+  const onceIn = useRef<HTMLInputElement>(null)
   const cameraIn = useRef<HTMLInputElement>(null)
   const docIn = useRef<HTMLInputElement>(null)
   const audioIn = useRef<HTMLInputElement>(null)
@@ -296,13 +297,13 @@ export default function ChatPage() {
     }
   }
 
-  const sendFile = async (file: Blob, name: string, kind: 'image' | 'file' | 'audio' | 'voice', d?: number) => {
+  const sendFile = async (file: Blob, name: string, kind: 'image' | 'file' | 'audio' | 'voice', d?: number, once = false) => {
     setPlus(false)
     setBusyUp(true)
     try {
       const blob = kind === 'image' && file instanceof File ? await compressImage(file) : file
-      const path = await uploadChatFile(chatId, me.id, blob, name)
-      const att: Att = { k: kind, p: path, n: name.slice(0, 80), s: blob.size, ...(d ? { d } : {}) }
+      const path = await uploadChatFile(chatId, me.id, blob, name, once && kind === 'image')
+      const att: Att = { k: kind, p: path, n: name.slice(0, 80), s: blob.size, ...(d ? { d } : {}), ...(once && kind === 'image' ? { o: 1 as const } : {}) }
       await send(encodeAtt(att))
     } catch (e) {
       toast.error(errorMessage(e))
@@ -314,6 +315,11 @@ export default function ChatPage() {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (f) void sendFile(f, f.name || (kind === 'image' ? 'photo.jpg' : 'file'), kind)
+  }
+  const onOncePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (f) void sendFile(f, f.name || 'photo.jpg', 'image', undefined, true)
   }
   const sendLocation = () => {
     setDlg(null)
@@ -521,7 +527,7 @@ export default function ChatPage() {
                   {lid ? <ListingCard id={lid} /> : null}
                   {(() => {
                     const pa = parseAtt(m.content)
-                    if (pa.att) return (<><AttBubble att={pa.att} />{pa.text ? <RichText text={pa.text} jumbo /> : null}</>)
+                    if (pa.att) return (<><AttBubble att={pa.att} messageId={m.id} />{pa.text ? <RichText text={pa.text} jumbo /> : null}</>)
                     return (<><RichText text={lid ? m.content.replace(/https?:\/\/\S+\/market\/\S+/i, '').trim() : m.content} jumbo /><LinkCard text={m.content} /></>)
                   })()}
                   <div className="bubble__time">{m.edited_at ? 'edited · ' : ''}{clockTime(m.created_at)}</div>
@@ -592,6 +598,7 @@ export default function ChatPage() {
       {plus ? (
         <div className="sd-plus sd-plus--grid" role="menu" aria-label="Attach">
           <button type="button" role="menuitem" onClick={() => galleryIn.current?.click()}><span><ImageIcon size={22} aria-hidden /></span>Gallery</button>
+          <button type="button" role="menuitem" onClick={() => onceIn.current?.click()}><span><Eye size={22} aria-hidden /></span>View once</button>
           <button type="button" role="menuitem" onClick={() => cameraIn.current?.click()}><span><Camera size={22} aria-hidden /></span>Camera</button>
           <button type="button" role="menuitem" onClick={() => docIn.current?.click()}><span><FileText size={22} aria-hidden /></span>Document</button>
           <button type="button" role="menuitem" onClick={() => { setPlus(false); setDlg('loc') }}><span><MapPin size={22} aria-hidden /></span>Location</button>
@@ -602,6 +609,7 @@ export default function ChatPage() {
         </div>
       ) : null}
       <input ref={galleryIn} type="file" accept="image/*" hidden onChange={onPicked('image')} />
+      <input ref={onceIn} type="file" accept="image/*" hidden onChange={onOncePicked} />
       <input ref={cameraIn} type="file" accept="image/*" capture="environment" hidden onChange={onPicked('image')} />
       <input ref={docIn} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" hidden onChange={onPicked('file')} />
       <input ref={audioIn} type="file" accept="audio/*" hidden onChange={onPicked('audio')} />
@@ -661,7 +669,7 @@ export default function ChatPage() {
           if (!sheet) return
           void navigator.clipboard?.writeText(sheet.content).then(() => toast.show('Copied'), () => toast.error('Could not copy'))
         }}
-        onForward={() => sheet && setForwarding(sheet.content)}
+        onForward={() => { if (!sheet) return; if (parseAtt(sheet.content).att && (parseAtt(sheet.content).att as { o?: number }).o) { toast.error('View once photos cannot be forwarded.'); return } setForwarding(sheet.content) }}
         onEdit={() => sheet && startEdit(sheet)}
         onUnsend={() => sheet && setToDelete(sheet)}
         onDeleteForMe={() => {

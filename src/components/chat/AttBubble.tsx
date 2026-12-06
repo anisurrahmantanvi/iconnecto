@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { CalendarPlus, ExternalLink, FileText, Globe, MapPin, UserRound } from 'lucide-react'
+import { CalendarPlus, Eye, ExternalLink, FileText, Globe, MapPin, UserRound, X } from 'lucide-react'
+import { setScreenSecure } from '@/lib/callKeeper'
 import { PhotoViewer } from '@/components/ui/PhotoViewer'
 import { useAsync } from '@/hooks/common'
-import { eventIcs, signedUrl, type Att } from '@/lib/attach'
+import { eventIcs, openViewOnce, signedUrl, viewOnceState, type Att } from '@/lib/attach'
 
 function Img({ path }: { path: string }) {
   const [open, setOpen] = useState(false)
@@ -16,6 +18,47 @@ function Img({ path }: { path: string }) {
         <img className="att-img" src={data} alt="Shared photo" loading="lazy" />
       </button>
       <PhotoViewer urls={[data]} index={open ? 0 : null} onIndexChange={() => {}} onClose={() => setOpen(false)} />
+    </>
+  )
+}
+
+/** A photo that can be seen only once by each receiver. The picture is never kept in the chat after it is opened. */
+function OnceImg({ messageId }: { messageId?: string }) {
+  const [tick, setTick] = useState(0)
+  const [shot, setShot] = useState<string | null>(null)
+  const [msg, setMsg] = useState('')
+  const st = useAsync(() => (messageId ? viewOnceState(messageId) : Promise.resolve(null)), [messageId, tick])
+  useEffect(() => {
+    if (!shot) return
+    setScreenSecure(true)
+    const t = window.setTimeout(() => setShot(null), 45_000)
+    return () => { window.clearTimeout(t); setScreenSecure(false); setTick((n) => n + 1) }
+  }, [shot])
+  const s = st.data
+  const open = async () => {
+    if (!messageId) return
+    setMsg('')
+    try { setShot(await openViewOnce(messageId)) } catch (e) {
+      const c = e instanceof Error ? e.message : ''
+      setMsg(c === 'opened' ? 'Already opened' : c === 'gone' ? 'Photo is gone' : 'Could not open. Try again.')
+      setTick((n) => n + 1)
+    }
+  }
+  const label = s === 'opened' ? 'Opened' : s === 'sent' ? 'View once photo · not opened yet' : 'View once photo · tap to open'
+  return (
+    <>
+      <button type="button" className="att-card att-once" data-opened={s === 'opened'} disabled={s === 'opened' || s === 'sent' || !messageId} onClick={() => void open()}>
+        <Eye size={22} aria-hidden />
+        <span className="grow"><strong style={{ display: 'block' }}>{s === 'opened' ? 'Opened' : 'Photo'}</strong><span className="small muted">{msg || label}</span></span>
+      </button>
+      {shot ? createPortal(
+        <div className="once-view" role="dialog" aria-label="View once photo" onContextMenu={(e) => e.preventDefault()}>
+          <img src={shot} alt="View once photo" draggable={false} />
+          <button type="button" className="once-view__x" aria-label="Close" onClick={() => setShot(null)}><X size={22} aria-hidden /></button>
+          <span className="once-view__note small">View once · closes by itself</span>
+        </div>,
+        document.body,
+      ) : null}
     </>
   )
 }
@@ -42,7 +85,8 @@ function Audio({ path, voice }: { path: string; voice: boolean }) {
 }
 
 /** Renders the non-text part of a message: photo, file, audio, location, contact or event. */
-export function AttBubble({ att }: { att: Att }) {
+export function AttBubble({ att, messageId }: { att: Att; messageId?: string }) {
+  if (att.k === 'image' && att.o) return <OnceImg messageId={messageId} />
   if (att.k === 'image') return <Img path={att.p} />
   if (att.k === 'file') return <FileLink path={att.p} name={att.n} size={att.s} />
   if (att.k === 'audio' || att.k === 'voice') return <Audio path={att.p} voice={att.k === 'voice'} />
