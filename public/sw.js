@@ -14,7 +14,7 @@
  */
 // Works at the site root and under a sub-path such as /iconnecto/ (GitHub Pages).
 const BASE = new URL(self.registration.scope).pathname
-const SHELL = 'ic-shell-v1'
+const SHELL = 'ic-shell-v2'
 const ASSETS = 'ic-assets-v1'
 const EMOJI = 'ic-emoji-v1'
 const KEEP = [SHELL, ASSETS, EMOJI]
@@ -23,7 +23,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((cache) => cache.addAll([BASE, BASE + 'favicon.ico', BASE + 'icons/icon-192.png', BASE + 'manifest.webmanifest']))
+      .then((cache) => cache.addAll([BASE, BASE + 'favicon.ico', BASE + 'icons/icon-96.png', BASE + 'icons/icon-192.png', BASE + 'manifest.webmanifest']))
       .then(() => self.skipWaiting()),
   )
 })
@@ -73,6 +73,12 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin && url.pathname.startsWith(BASE + 'assets/')) {
     event.respondWith(cacheFirst(request, ASSETS))
+    return
+  }
+
+  // Logo, icons and manifest: from the saved copy first, so the logo still shows when there is no internet.
+  if (url.origin === self.location.origin && (url.pathname.startsWith(BASE + 'icons/') || url.pathname === BASE + 'favicon.ico' || url.pathname === BASE + 'manifest.webmanifest')) {
+    event.respondWith(cacheFirst(request, SHELL))
     return
   }
 
