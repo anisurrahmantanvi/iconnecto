@@ -85,10 +85,3 @@ html.obsidian .tab[aria-selected='true'] { background: rgba(139, 92, 255, .28); 
 .ai__pic { display: block; width: 100%; max-width: 360px; border-radius: 14px; margin-bottom: 8px; }
 .ai__mode { background: var(--pm-green) !important; animation: none !important; }
 .ai__tools .ai__copy { display: inline-flex; align-items: center; gap: 4px; }
-
-/* Victory Day banner (15–16 December): the green and red of the national flag, shown at the top when the app opens. */
-.victory { cursor: pointer; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--pm-radius); color: #fff; background: linear-gradient(135deg, #006a4e, #0a8f68); box-shadow: 0 6px 18px rgba(0, 106, 78, .35); }
-.victory__sun { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #f42a41; box-shadow: 0 0 0 4px rgba(255, 255, 255, .25); }
-.victory__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; line-height: 1.35; }
-.victory__text .small { opacity: .92; }
-.victory__x { flex: none; background: rgba(255, 255, 255, .18); border: 0; color: #fff; border-radius: 50%; width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; }

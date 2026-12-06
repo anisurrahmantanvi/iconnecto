@@ -1,6 +1,5 @@
 import { Suspense, useEffect } from 'react'
 import { SuspendedNotice } from '@/components/layout/SuspendedNotice'
-import { VictoryBanner } from '@/components/layout/VictoryBanner'
 import { WellbeingWatcher } from '@/components/layout/WellbeingWatcher'
 import { ActingRedirect } from '@/components/pages/ActingRedirect'
 import { useActingPage } from '@/hooks/useActingPage'
@@ -134,7 +133,6 @@ export function AppShell() {
       ) : null}
 
       <main className={`shell__main ${bleed ? 'shell__main--bleed' : ''}`} id="main" tabIndex={-1}>
-        <VictoryBanner />
         <SuspendedNotice />
         <ActingRedirect />
         <WellbeingWatcher />
