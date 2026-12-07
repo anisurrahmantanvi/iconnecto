@@ -11,8 +11,8 @@ import { UserList } from '@/components/profile/UserList'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SearchBox } from '@/components/ui/SearchBox'
 import { Tabs } from '@/components/ui/Tabs'
-import { useDebounce } from '@/hooks/common'
-import { searchProfiles, suggestedProfiles } from '@/services/profiles'
+import { useAsync, useDebounce } from '@/hooks/common'
+import { searchProfiles, suggestedProfiles, trendingTags } from '@/services/profiles'
 
 type Tab = 'all' | 'people' | 'posts' | 'communities'
 
@@ -23,6 +23,7 @@ export default function DiscoverPage() {
   const rawTab = params.get('tab')
   const tab: Tab = rawTab === 'posts' || rawTab === 'communities' || rawTab === 'people' ? rawTab : 'all'
   const dq = useDebounce(q, 350)
+  const trending = useAsync(() => trendingTags(10), [], 'trending-tags')
   const searching = dq.trim().length >= 2
   const [recent, setRecent] = useState(getSearchHistory)
   useEffect(() => {
@@ -84,6 +85,16 @@ export default function DiscoverPage() {
           value={q}
           onChange={setQ}
         />
+        {!q && trending.data?.length ? (
+          <div className="col">
+            <strong>Trending #</strong>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {trending.data.map((t) => (
+                <button key={t.tag} type="button" className="chip" onClick={() => { setQ('#' + t.tag); setTab('posts') }}>#{t.tag} · {t.uses}</button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {!q ? <ReelStrip /> : null}
         {!q && recent.length ? (
           <div className="col">

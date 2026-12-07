@@ -101,7 +101,16 @@ export async function searchProfiles(query: string, cursor: string | null): Prom
 
 /** A few people to follow: newest profiles that the user does not follow yet (server-side filter, see migration 0008). */
 export async function suggestedProfiles(_userId: string, limit = 8): Promise<ProfileLite[]> {
-  const res = await supabase.rpc('suggested_profiles', { p_limit: limit })
+  // Friends-of-friends first (migration 0062); falls back to the older newest-first list if it is not installed.
+  let res = await supabase.rpc('people_you_may_know', { p_limit: limit })
+  if (res.error) res = await supabase.rpc('suggested_profiles', { p_limit: limit })
   const rows = check(res) as ProfileLite[] | null
   return (rows ?? []).map((p) => ({ id: p.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url }))
+}
+
+/** Hashtags used most in the last few days (empty when the database update is missing). */
+export async function trendingTags(limit = 10): Promise<{ tag: string; uses: number }[]> {
+  const res = await supabase.rpc('trending_tags', { p_days: 3, p_limit: limit })
+  if (res.error) return []
+  return ((res.data ?? []) as { tag: string; uses: number | string }[]).map((r) => ({ tag: r.tag, uses: Number(r.uses) }))
 }

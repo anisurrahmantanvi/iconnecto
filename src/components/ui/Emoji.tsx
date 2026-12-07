@@ -7,7 +7,7 @@ export const Emoji = memo(function Emoji({ value }: { value: string }) {
   return <span className="emoji-native">{value}</span>
 })
 
-const TOKEN_RE = /(@[A-Za-z0-9_]{3,20}|https?:\/\/[^\s<]+)/g
+const TOKEN_RE = /(@[A-Za-z0-9_]{3,20}|#[\p{L}\p{N}_]{2,30}|https?:\/\/[^\s<]+)/gu
 
 function renderEmojiText(text: string, keyPrefix: string): ReactNode[] {
   return [<span key={keyPrefix}>{text}</span>]
@@ -26,10 +26,17 @@ export const RichText = memo(function RichText({ text, className, jumbo = false,
       {parts.map((part, i) => {
         if (!part) return null
         // `plain` is used inside rows that are already links: nested <a> elements are invalid HTML.
-        if (plain && (part.startsWith('@') || /^https?:\/\//.test(part))) return <span key={i}>{part}</span>
+        if (plain && (part.startsWith('@') || part.startsWith('#') || /^https?:\/\//.test(part))) return <span key={i}>{part}</span>
         if (part.startsWith('@') && /^@[A-Za-z0-9_]{3,20}$/.test(part)) {
           return (
             <Link key={i} to={`/u/${part.slice(1)}`}>
+              {part}
+            </Link>
+          )
+        }
+        if (part.startsWith('#') && /^#[\p{L}\p{N}_]{2,30}$/u.test(part)) {
+          return (
+            <Link key={i} to={`/discover?tab=posts&q=${encodeURIComponent(part)}`}>
               {part}
             </Link>
           )
