@@ -33,6 +33,14 @@ export function parseAtt(content: string): { att: Att | null; text: string } {
 /** Short text for message lists, notifications and search. */
 export function previewOf(content: string): string {
   const { att, text } = parseAtt(content)
+  if (!att && content.startsWith(PREFIX)) {
+    // The inbox keeps only the first 140 characters, which can cut the attachment text in half: read what we can.
+    const k = /"k":"([a-z]+)"/.exec(content)?.[1]
+    const once = /"o":1/.test(content)
+    const label = k === 'image' ? (once ? '📷 View once photo' : '📷 Photo') : k === 'file' ? '📄 File' : k === 'audio' ? '🎵 Audio' : k === 'voice' ? '🎤 Voice message'
+      : k === 'loc' ? '📍 Location' : k === 'contact' ? '👤 Contact' : k === 'event' ? '📅 Event' : '📎 Attachment'
+    return label
+  }
   if (!att) return content
   const label =
     att.k === 'image' ? (att.o ? '📷 View once photo' : '📷 Photo') : att.k === 'file' ? `📄 ${att.n}` : att.k === 'audio' ? '🎵 Audio' : att.k === 'voice' ? '🎤 Voice message'

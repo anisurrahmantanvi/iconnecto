@@ -103,8 +103,8 @@ function previewText(content: string): string {
   const caption = nl === -1 ? '' : rest.slice(nl + 1).trim()
   let label = '📎 Attachment'
   try {
-    const a = JSON.parse(nl === -1 ? rest : rest.slice(0, nl)) as { k?: string; n?: string; u?: string; t?: string }
-    label = a.k === 'image' ? '📷 Photo' : a.k === 'file' ? `📄 ${a.n ?? 'File'}` : a.k === 'audio' ? '🎵 Audio' : a.k === 'voice' ? '🎤 Voice message'
+    const a = JSON.parse(nl === -1 ? rest : rest.slice(0, nl)) as { k?: string; n?: string; u?: string; t?: string; o?: number }
+    label = a.k === 'image' ? (a.o ? '📷 View once photo' : '📷 Photo') : a.k === 'file' ? `📄 ${a.n ?? 'File'}` : a.k === 'audio' ? '🎵 Audio' : a.k === 'voice' ? '🎤 Voice message'
       : a.k === 'loc' ? '📍 Location' : a.k === 'contact' ? `👤 Contact @${a.u ?? ''}` : a.k === 'event' ? `📅 ${a.t ?? 'Event'}` : label
   } catch { /* keep the generic label */ }
   return (caption ? `${label} ${caption}` : label).slice(0, 140)
