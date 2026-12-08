@@ -6,7 +6,12 @@ const loaders: Array<() => Promise<unknown>> = []
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function lazyPage<T extends ComponentType<any>>(loader: () => Promise<{ default: T }>): LazyExoticComponent<T> {
   loaders.push(loader)
-  return lazy(loader)
+  // After an app update, old page files no longer exist on the server: recover once (clear saved files, reload fresh) instead of an error screen.
+  return lazy(() => loader().catch((e) => {
+    const rec = (window as Window & { __icRecover?: () => boolean }).__icRecover
+    if (/dynamically imported module|importing a module script|loading chunk|failed to fetch/i.test(String((e as Error)?.message ?? e)) && rec?.()) return new Promise<never>(() => undefined)
+    throw e
+  }))
 }
 
 let started = false

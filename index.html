@@ -45,25 +45,38 @@
           if (!r || (r.childNodes.length && !r.querySelector('#boot'))) return
           r.innerHTML =
             '<div style="font-family:system-ui,sans-serif;padding:24px;max-width:520px;margin:0 auto;line-height:1.5">' +
-            '<h2>iConnecto could not start</h2><p>Please reload the page. If it keeps happening, send this text to the developer:</p><p><button onclick="location.reload()" style="font-size:16px;padding:10px 18px;border-radius:12px;border:0;background:#2563eb;color:#fff">Reload</button></p>' +
+            '<h2>iConnecto could not start</h2><p>Please reload the page. If it keeps happening, send this text to the developer:</p><p><button onclick="location.replace(location.pathname+\'?r=\'+Date.now())" style="font-size:16px;padding:10px 18px;border-radius:12px;border:0;background:#2563eb;color:#fff">Reload</button></p>' +
             '<pre style="white-space:pre-wrap;background:#00000012;padding:12px;border-radius:12px;font-size:12px"></pre></div>'
           r.querySelector('pre').textContent = msg
         }
         window.addEventListener('error', function (e) { setTimeout(function () { show(String(e.message || e.error)) }, 1500) })
         window.addEventListener('unhandledrejection', function (e) { setTimeout(function () { show(String(e.reason)) }, 1500) })
-        // Slow networks are normal on phones: wait longer, then clear the saved app files and reload once (at most every 2 minutes) before giving up.
+        // Recovery for a stale copy of the app (after an update the old files are gone from the server): clear saved files and
+        // service worker, then reload through a fresh address so the phone cannot reuse its saved page. At most once every 2 minutes.
+        window.__icRecover = function () {
+          var last = 0
+          try { last = Number(sessionStorage.getItem('ic.bootRetry') || 0) } catch (e) {}
+          if (Date.now() - last < 120000) return false
+          try { sessionStorage.setItem('ic.bootRetry', String(Date.now())) } catch (e) {}
+          var u = location.pathname + (location.search ? location.search + '&' : '?') + 'r=' + Date.now() + location.hash
+          var go = function () { location.replace(u) }
+          var jobs = []
+          try { if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) })) } catch (e) {}
+          try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister() })) })) } catch (e) {}
+          Promise.all(jobs).then(go, go)
+          setTimeout(go, 2500)
+          return true
+        }
+        // A script or style file that fails to download (404 after an update) raises no normal error: catch it here.
+        window.addEventListener('error', function (e) {
+          var t = e.target
+          if (t && t !== window && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) window.__icRecover()
+        }, true)
+        window.addEventListener('vite:preloadError', function () { window.__icRecover() })
         setTimeout(function () {
           var r = document.getElementById('root')
           if (!r || !r.querySelector('#boot')) return
-          var last = 0
-          try { last = Number(sessionStorage.getItem('ic.bootRetry') || 0) } catch (e) {}
-          if (Date.now() - last > 120000) {
-            try { sessionStorage.setItem('ic.bootRetry', String(Date.now())) } catch (e) {}
-            var go = function () { location.reload() }
-            if (window.caches && caches.keys) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) }).then(go, go)
-            else go()
-            return
-          }
+          if (window.__icRecover()) return
           show('The app did not render within 15 seconds (no error was reported).')
         }, 15000)
       })()
