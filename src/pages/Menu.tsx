@@ -4,6 +4,7 @@ import { Bell, Bookmark, ChevronDown, ChevronRight, Check, LayoutGrid, ShieldChe
 import { useToast } from '@/components/ui/Toast'
 import { useAsync } from '@/hooks/common'
 import { listMyPages } from '@/services/pages'
+import { badgesFor, touchStreak } from '@/services/streak'
 import { isAppAdmin } from '@/services/admin'
 import { useAuth, useMe } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
@@ -64,6 +65,8 @@ export default function MenuPage() {
   const [switchOpen, setSwitchOpen] = useState(false)
   const mine = useAsync(() => listMyPages(me.id), [me.id], `mypages:${me.id}`)
   const admin = useAsync(isAppAdmin, [])
+  const streak = useAsync(touchStreak, [me.id], `streak:${me.id}`)
+  const badgeList = badgesFor(streak.data ?? null, me.posts_count, me.followers_count)
   const pick = (slug: string, name: string) => {
     setActingAs(slug)
     setSwitchOpen(false)
@@ -109,6 +112,23 @@ export default function MenuPage() {
             </div>
           ) : null}
         </GlassPanel>
+
+        {streak.data ? (
+          <GlassPanel as="section" aria-label="Daily streak">
+            <div className="row" style={{ gap: 12 }}>
+              <span style={{ fontSize: 34 }} aria-hidden>🔥</span>
+              <span className="grow">
+                <strong style={{ display: 'block', fontSize: 18 }}>{streak.data.current}-day streak</strong>
+                <span className="small muted">Best: {streak.data.longest} days · come back tomorrow to keep it going</span>
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+              {badgeList.map((b) => (
+                <span key={b.id} className="chip" title={b.hint} style={{ opacity: b.earned ? 1 : 0.4 }}>{b.emoji} {b.label}</span>
+              ))}
+            </div>
+          </GlassPanel>
+        ) : null}
 
         <div className="mgrid">
           <Tile to={acting ? `/page/${acting.slug}/inbox` : '/messages'} icon={<MessageCircle size={24} />} label={"iConnect"} hint="Chat with friends & groups" c1="#6d5dfc" c2="#8e6bff" badge={acting ? 0 : badges.unreadMessages} />
