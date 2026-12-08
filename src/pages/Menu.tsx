@@ -53,6 +53,9 @@ const SubLink = ({ to, title }: { to: string; title: string }) => (
 const SHOW_ALL_IN_ONE = false as boolean
 const SHOW_PREMIUM = false as boolean
 
+/** The daily streak and badges card is switched off (code kept). Set to true to show it again. */
+const SHOW_STREAK = false
+
 export default function MenuPage() {
   const me = useMe()
   const { tx } = useT()
@@ -65,7 +68,7 @@ export default function MenuPage() {
   const [switchOpen, setSwitchOpen] = useState(false)
   const mine = useAsync(() => listMyPages(me.id), [me.id], `mypages:${me.id}`)
   const admin = useAsync(isAppAdmin, [])
-  const streak = useAsync(touchStreak, [me.id], `streak:${me.id}`)
+  const streak = useAsync(() => (SHOW_STREAK ? touchStreak() : Promise.resolve(null)), [me.id], `streak:${me.id}`)
   const badgeList = badgesFor(streak.data ?? null, me.posts_count, me.followers_count)
   const pick = (slug: string, name: string) => {
     setActingAs(slug)
