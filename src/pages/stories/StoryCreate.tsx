@@ -23,6 +23,7 @@ export default function StoryCreatePage() {
   const [preview, setPreview] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [bg, setBg] = useState(COLORS[0])
+  const [sensitive, setSensitive] = useState(false)
   const [audience, setAudience] = useState<'friends' | 'close'>('friends')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -47,7 +48,7 @@ export default function StoryCreatePage() {
     let url: string | null = null
     try {
       if (file) url = await uploadImage('post-media', me.id, file)
-      await createStory({ imageUrl: url, body: text, bg, audience })
+      await createStory({ imageUrl: url, body: text, bg, audience, sensitive })
       toast.show('Story shared for 24 hours')
       nav('/', { replace: true })
     } catch (e) {
@@ -81,6 +82,10 @@ export default function StoryCreatePage() {
           <button type="button" className="chip" aria-pressed={audience === 'friends'} onClick={() => setAudience('friends')}>All friends</button>
           <button type="button" className="chip" aria-pressed={audience === 'close'} onClick={() => setAudience('close')}>Close Friends</button>
         </div>
+        <label className="row" style={{ gap: 10, cursor: 'pointer' }}>
+          <input type="checkbox" checked={sensitive} disabled={busy} onChange={(e) => setSensitive(e.target.checked)} style={{ width: 20, height: 20 }} />
+          <span className="grow"><strong style={{ display: 'block' }}>Sensitive content</strong><span className="small muted">Viewers see a cover and tap to look. Use it for graphic or upsetting content. Adult content is not allowed at all.</span></span>
+        </label>
         <div className="row" style={{ gap: 10 }}>
           <label className="btn btn--glass" style={{ cursor: 'pointer' }}>
             <ImagePlus size={18} aria-hidden /> {file ? 'Change photo' : 'Add photo'}

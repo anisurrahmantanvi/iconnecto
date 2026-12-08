@@ -19,6 +19,7 @@ export default function StoryViewerPage() {
   const [viewers, setViewers] = useState<ProfileLite[] | null>(null)
   const [paused, setPaused] = useState(false)
   const t0 = useRef(0)
+  const [revealed, setRevealed] = useState<string | null>(null)
   const [pct, setPct] = useState(0)
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function StoryViewerPage() {
 
   const story = group?.stories[i]
   const isMine = userId === me.id
+  const covered = !!story?.sensitive && !isMine && revealed !== story.id
   useEffect(() => {
     if (!story) return
     setViewers(null)
@@ -41,13 +43,13 @@ export default function StoryViewerPage() {
   const prev = () => { if (i > 0) setI(i - 1) }
 
   useEffect(() => {
-    if (!story || paused) return
+    if (!story || paused || covered) return
     const id = window.setInterval(() => {
       const p = ((Date.now() - t0.current) / (SECONDS * 1000)) * 100
       if (p >= 100) { window.clearInterval(id); next() } else setPct(p)
     }, 100)
     return () => window.clearInterval(id)
-  }, [story?.id, paused]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [story?.id, paused, covered]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (group === undefined) return <div style={{ position: 'fixed', inset: 0, background: '#000' }} />
   if (!group || !story) {
@@ -58,6 +60,18 @@ export default function StoryViewerPage() {
     )
   }
   const name = group.author.display_name || group.author.username
+  if (covered) {
+    return (
+      <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#111', color: '#fff', display: 'grid', placeItems: 'center', textAlign: 'center', padding: 24 }}>
+        <div className="col" style={{ alignItems: 'center', gap: 12, maxWidth: 320 }}>
+          <strong style={{ fontSize: 20 }}>Sensitive content</strong>
+          <span className="small" style={{ opacity: 0.85 }}>{name} marked this story as sensitive. It may contain graphic or upsetting content.</span>
+          <button type="button" className="btn btn--glass" onClick={() => { t0.current = Date.now(); setPct(0); setRevealed(story.id) }}>Show story</button>
+          <button type="button" className="btn btn--ghost" style={{ color: '#fff' }} onClick={next}>Skip</button>
+        </div>
+      </div>
+    )
+  }
   const remove = async () => { await deleteStory(story.id); nav(-1) }
 
   return (
