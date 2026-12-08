@@ -45,14 +45,19 @@ function normalise(msgs: Msg[]): Msg[] {
   return out
 }
 
-async function gemini(model: string, key: string, msgs: Msg[], who = '', voice = false): Promise<Response> {
+/** Thinking makes answers several seconds slower; chat does not need it. Field names differ by model family. */
+function noThinking(model: string): Record<string, unknown> {
+  return /gemini-2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : { thinkingConfig: { thinkingLevel: 'minimal' } }
+}
+
+async function gemini(model: string, key: string, msgs: Msg[], who = '', voice = false, fast = true): Promise<Response> {
   return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM + (who ? '\nThe user name is ' + who + '.' : '') + (voice ? '\nThe user is TALKING to you by voice and your answer will be read aloud: reply in 1 to 4 short natural spoken sentences, no Markdown, no lists, no symbols, no code, no emoji.' : '') }] },
       contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.img ? [{ inlineData: { mimeType: m.img.mime, data: m.img.data } }] : []), { text: m.text }] })),
-      generationConfig: { maxOutputTokens: voice ? 500 : 6000, temperature: 0.7 },
+      generationConfig: { maxOutputTokens: voice ? 500 : 6000, temperature: 0.7, ...(fast ? noThinking(model) : {}) },
     }),
   })
 }
@@ -108,7 +113,12 @@ Deno.serve(async (req) => {
   let res: Response | null = null
   for (const model of candidates) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      res = await gemini(model, key, msgs, who, voiceMode)
+      res = await gemini(model, key, msgs, who, voiceMode, true)
+      if (res.status === 400) {
+        // This model may not accept the "no thinking" setting: ask again without it before giving up on the model.
+        console.error('gemini 400 with fast mode', model, (await res.text()).slice(0, 160))
+        res = await gemini(model, key, msgs, who, voiceMode, false)
+      }
       if (res.ok) break
       const st = res.status
       console.error('gemini', model, st, (await res.text()).slice(0, 200))
