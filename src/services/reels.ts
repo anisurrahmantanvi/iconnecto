@@ -45,6 +45,22 @@ export async function fetchReels(userId: string, cursor: string | null): Promise
   return { items, nextCursor: rows.length === PAGE_SIZE ? rows[rows.length - 1].created_at : null }
 }
 
+/** "For you" order. Cursor = offset as text. Falls back to newest-first if the database update is missing. */
+export async function fetchRecommendedReels(userId: string, cursor: string | null): Promise<Page<Reel>> {
+  const offset = cursor ? Number(cursor) || 0 : 0
+  const ids = await supabase.rpc('recommended_reel_ids', { p_limit: PAGE_SIZE, p_offset: offset })
+  if (ids.error) return fetchReels(userId, cursor)
+  const order = ((ids.data ?? []) as { id: string }[]).map((r) => r.id)
+  if (!order.length) return { items: [], nextCursor: null }
+  const res = await supabase.from('reels').select(COLS).in('id', order)
+  const rows = check(res) as unknown as Omit<Reel, 'liked'>[]
+  const l = await supabase.from('reel_likes').select('reel_id').eq('user_id', userId).in('reel_id', order)
+  const liked = new Set(((l.data ?? []) as { reel_id: string }[]).map((r) => r.reel_id))
+  const byId = new Map(rows.map((r) => [r.id, { ...r, liked: liked.has(r.id) }]))
+  const items = order.map((id) => byId.get(id)).filter((r): r is Reel => !!r)
+  return { items, nextCursor: order.length === PAGE_SIZE ? String(offset + order.length) : null }
+}
+
 export function validateVideo(file: File): string | null {
   if (!TYPES.includes(file.type)) return 'Choose an MP4, WebM or MOV video.'
   if (file.size > MAX_REEL_BYTES) return `Video is too large. Maximum is ${Math.round(MAX_REEL_BYTES / 1048576)} MB.`

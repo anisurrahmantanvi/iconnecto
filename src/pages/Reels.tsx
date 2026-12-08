@@ -17,7 +17,7 @@ import { compactNumber, timeAgo } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
 import { getDisplayPrefs } from '@/lib/displayPrefs'
 import {
-  addReelComment, countView, deleteReel, deleteReelComment, fetchReels, listReelComments, setReelLike,
+  addReelComment, countView, deleteReel, deleteReelComment, fetchRecommendedReels, listReelComments, setReelLike,
   fetchReel, type Reel, type ReelComment,
 } from '@/services/reels'
 
@@ -139,7 +139,7 @@ export function ReelItem({ reel, muted, onToggleMute, patch, onDeleted }: { reel
 export default function ReelsPage() {
   const me = useMe()
   const navigate = useNavigate()
-  const fetchPage = useCallback((cursor: string | null) => fetchReels(me.id, cursor), [me.id])
+  const fetchPage = useCallback((cursor: string | null) => fetchRecommendedReels(me.id, cursor), [me.id])
   const { items, loading, error, hasMore, loadMore, reload, setItems } = usePaged(fetchPage)
   const [muted, setMuted] = useState(true)
   const end = useRef<HTMLDivElement>(null)
