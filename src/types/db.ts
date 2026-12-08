@@ -54,6 +54,8 @@ export interface PostView extends Post {
   liked: boolean
   saved: boolean
   reactions: ReactionSummary[]
+  /** Tagged friends and co-authors (accepted ones, plus the viewer's own pending invite). */
+  people?: import('@/services/postPeople').PostPerson[]
 }
 
 export interface ReactionSummary {
@@ -80,7 +82,7 @@ export interface CommentView extends Comment {
   liked: boolean
 }
 
-export type NotificationType = 'follow' | 'like' | 'comment' | 'reply' | 'community_join' | 'follow_request' | 'friend_request' | 'friend_accepted' | 'security_alert'
+export type NotificationType = 'follow' | 'like' | 'comment' | 'reply' | 'community_join' | 'follow_request' | 'friend_request' | 'friend_accepted' | 'security_alert' | 'tagged' | 'collab_invite'
 
 export interface AppNotification {
   id: string

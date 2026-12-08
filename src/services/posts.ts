@@ -5,6 +5,7 @@ import type { Page, Post, PostView, PostVisibility, ReactionSummary } from '@/ty
 import { removeImages, uploadImage } from './storage'
 import { fetchPostAudio } from './music'
 import { fetchPageLinks } from './pageLinks'
+import { collabPostIds, fetchPostPeople } from './postPeople'
 
 export const POST_SELECT =
   `id, author_id, content, media_urls, community_id, visibility, sensitive, like_count, comment_count, share_count, created_at, updated_at, edited_at, author:profiles!author_id(${PROFILE_LITE}), community:communities!community_id(slug, name)`
@@ -16,12 +17,13 @@ export const MAX_POST_LENGTH = 5000
 export async function hydratePosts(posts: Post[], userId: string): Promise<PostView[]> {
   if (!posts.length) return []
   const ids = posts.map((p) => p.id)
-  const [likes, saves, reacts, audio, pageLinks] = await Promise.all([
+  const [likes, saves, reacts, audio, pageLinks, people] = await Promise.all([
     supabase.from('post_likes').select('post_id').eq('user_id', userId).in('post_id', ids),
     supabase.from('saved_posts').select('post_id').eq('user_id', userId).in('post_id', ids),
     supabase.rpc('post_reaction_summary', { p_post_ids: ids }),
     fetchPostAudio(ids),
     fetchPageLinks(ids),
+    fetchPostPeople(ids),
   ])
   const liked = new Set((check(likes) as { post_id: string }[]).map((r) => r.post_id))
   const saved = new Set((check(saves) as { post_id: string }[]).map((r) => r.post_id))
@@ -33,7 +35,7 @@ export async function hydratePosts(posts: Post[], userId: string): Promise<PostV
     list.push({ emoji: r.emoji, count: Number(r.reaction_count), reacted: r.reacted })
     byPost.set(r.post_id, list)
   }
-  return posts.map((p) => ({ ...p, liked: liked.has(p.id), saved: saved.has(p.id), reactions: byPost.get(p.id) ?? [], audio: audio.get(p.id) ?? null, page: pageLinks.get(p.id) ?? null }))
+  return posts.map((p) => ({ ...p, liked: liked.has(p.id), saved: saved.has(p.id), reactions: byPost.get(p.id) ?? [], audio: audio.get(p.id) ?? null, page: pageLinks.get(p.id) ?? null, people: (people.get(p.id) ?? []).filter((x) => x.status === 'accepted' || x.user_id === userId || p.author_id === userId) }))
 }
 
 function page(items: PostView[]): Page<PostView> {
@@ -57,7 +59,19 @@ export async function fetchFeed(userId: string, mode: 'all' | 'following', curso
 export async function fetchUserPosts(userId: string, authorId: string, cursor: string | null): Promise<Page<PostView>> {
   let q = supabase.from('posts').select(POST_SELECT).eq('author_id', authorId).order('created_at', { ascending: false }).limit(PAGE_SIZE)
   if (cursor) q = q.lt('created_at', cursor)
-  const res = await hydratePosts(check(await q) as unknown as Post[], userId)
+  // Posts this person co-authored (accepted collab) also appear on their profile.
+  const collabIds = await collabPostIds(authorId)
+  let own = check(await q) as unknown as Post[]
+  if (collabIds.length) {
+    let cq = supabase.from('posts').select(POST_SELECT).in('id', collabIds.slice(0, 100)).order('created_at', { ascending: false }).limit(PAGE_SIZE)
+    if (cursor) cq = cq.lt('created_at', cursor)
+    const cr = await cq
+    if (!cr.error) {
+      const seen = new Set(own.map((p) => p.id))
+      own = [...own, ...((cr.data ?? []) as unknown as Post[]).filter((p) => !seen.has(p.id))].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, PAGE_SIZE)
+    }
+  }
+  const res = await hydratePosts(own, userId)
   // Posts written as a Page belong on the Page, not on the writer's personal profile.
   return { items: res.filter((p) => !p.page), nextCursor: res.length === PAGE_SIZE ? res[res.length - 1].created_at : null }
 }

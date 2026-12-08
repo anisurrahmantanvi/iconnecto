@@ -15,6 +15,8 @@ const NOTE_TEXT: Record<AppNotification['type'], string> = {
   comment: 'commented on your post',
   reply: 'replied to your comment',
   community_join: 'joined your community',
+  tagged: 'tagged you in a post',
+  collab_invite: 'invited you to collaborate on a post',
 }
 
 interface BadgesApi {

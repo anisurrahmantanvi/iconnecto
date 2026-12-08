@@ -18,6 +18,8 @@ import { myCommunities } from '@/services/communities'
 import { attachPostAudio, listLibrary, removeUploadedAudio, uploadAudio, validateAudio, type AudioDraft, type MusicTrack } from '@/services/music'
 import { useActingAs } from '@/lib/actingAs'
 import { getPageBySlug, linkPagePost, myPageRole, type PageRow } from '@/services/pages'
+import { addPostPeople, type PersonPick } from '@/services/postPeople'
+import { listFriends } from '@/services/friends'
 import { createPost, MAX_POST_IMAGES, MAX_POST_LENGTH } from '@/services/posts'
 import type { PostVisibility } from '@/types/db'
 
@@ -65,6 +67,8 @@ export default function CreatePage() {
   const [rights, setRights] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [sensitive, setSensitive] = useState(false)
+  const [picks, setPicks] = useState<Record<string, 'tag' | 'collab'>>({})
+  const friendsList = useAsync(() => listFriends(me.id, null), [me.id], `friends-pick:${me.id}`)
   const [tracks, setTracks] = useState<MusicTrack[] | null>(null)
   const [step, setStep] = useState<'write' | 'review'>('write')
   const [discard, setDiscard] = useState(false)
@@ -143,6 +147,10 @@ export default function CreatePage() {
       } catch (err) {
         if (draft) void removeUploadedAudio(draft)
         throw err
+      }
+      const chosen: PersonPick[] = asPage || communityId ? [] : Object.entries(picks).map(([userId, kind]) => ({ userId, kind }))
+      if (chosen.length) {
+        try { await addPostPeople(id, chosen) } catch (err) { toast.error(`Your post is published, but people could not be added: ${errorMessage(err)}`) }
       }
       if (asPage) {
         try {
@@ -296,6 +304,32 @@ export default function CreatePage() {
                 </>
               )}
             </section>
+
+            {!asPage && !communityId ? (
+              <section className="cp-card" aria-label="Tag people">
+                <strong style={{ display: 'block' }}>Tag friends or invite a co-author</strong>
+                <span className="small muted">Tagged friends are shown on the post. A co-author must accept, then the post also appears on their profile. Up to 10 people.</span>
+                <div className="col" style={{ gap: 6, marginTop: 8, maxHeight: 260, overflowY: 'auto' }}>
+                  {(friendsList.data?.items ?? []).map((f) => {
+                    const v = picks[f.id]
+                    const set = (k: 'tag' | 'collab') => setPicks((o) => {
+                      const n = { ...o }
+                      if (n[f.id] === k) delete n[f.id]
+                      else if (Object.keys(n).length < 10) n[f.id] = k
+                      return n
+                    })
+                    return (
+                      <div key={f.id} className="row" style={{ gap: 8 }}>
+                        <span className="grow truncate">{f.display_name || f.username}</span>
+                        <button type="button" className="chip" aria-pressed={v === 'tag'} disabled={busy} onClick={() => set('tag')}>Tag</button>
+                        <button type="button" className="chip" aria-pressed={v === 'collab'} disabled={busy} onClick={() => set('collab')}>Collab</button>
+                      </div>
+                    )
+                  })}
+                  {friendsList.data && !friendsList.data.items.length ? <span className="small muted">Add friends first to tag them.</span> : null}
+                </div>
+              </section>
+            ) : null}
 
             {SHOW_ADULT_TICK ? <section className="cp-card" aria-label="Sensitive content">
               <label className="cp-opt" style={{ cursor: 'pointer' }}>

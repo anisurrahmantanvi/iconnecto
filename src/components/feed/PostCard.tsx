@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
 import { PhotoViewer } from '@/components/ui/PhotoViewer'
 import { RichText } from '@/components/ui/Emoji'
+import { answerCollab } from '@/services/postPeople'
 import { EmojiButton } from '@/components/ui/EmojiButton'
 import { useToast } from '@/components/ui/Toast'
 import { PostMusic } from './PostMusic'
@@ -225,6 +226,27 @@ export const PostCard = memo(function PostCard({ post, onChange, onDeleted, canM
       ) : post.content ? (
         <div className="post__body"><RichText text={post.content} jumbo /></div>
       ) : null}
+
+      {post.people?.length ? (() => {
+        const mineInv = post.people.find((x) => x.user_id === me.id && x.kind === 'collab' && x.status === 'pending')
+        const shown = post.people.filter((x) => x.status === 'accepted' && x.profile)
+        const collab = shown.filter((x) => x.kind === 'collab')
+        const tags = shown.filter((x) => x.kind === 'tag')
+        const names = (l: typeof shown) => l.map((x, i) => (<span key={x.user_id}>{i ? ', ' : ''}<Link to={`/u/${x.profile!.username}`}>{x.profile!.display_name || x.profile!.username}</Link></span>))
+        return (
+          <div className="small muted" style={{ padding: '0 var(--s-4, 16px) 6px' }}>
+            {collab.length ? <div>🤝 Collab with {names(collab)}</div> : null}
+            {tags.length ? <div>👥 With {names(tags)}</div> : null}
+            {mineInv ? (
+              <div className="row" style={{ gap: 8, marginTop: 4 }}>
+                <span className="grow">{author?.display_name || author?.username} invited you to co-author this post.</span>
+                <Button size="sm" variant="primary" onClick={() => void answerCollab(post.id, me.id, true).then(() => onChange({ ...post, people: post.people!.map((x) => (x === mineInv ? { ...x, status: 'accepted' as const } : x)) })).catch((e) => toast.error(e instanceof Error ? e.message : 'Failed'))}>Accept</Button>
+                <Button size="sm" variant="ghost" onClick={() => void answerCollab(post.id, me.id, false).then(() => onChange({ ...post, people: post.people!.filter((x) => x !== mineInv) })).catch((e) => toast.error(e instanceof Error ? e.message : 'Failed'))}>Decline</Button>
+              </div>
+            ) : null}
+          </div>
+        )
+      })() : null}
 
       {post.sensitive && !revealed ? (
         <div className="sens-cover" role="group" aria-label="Sensitive content">

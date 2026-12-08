@@ -43,6 +43,10 @@ function describe(n: AppNotification): { text: string; icon: ReactElement } {
       return { text: 'replied to your comment', icon: <MessageCircle size={14} /> }
     case 'community_join':
       return { text: 'joined your community', icon: <Users size={14} /> }
+    case 'tagged':
+      return { text: 'tagged you in a post', icon: <Users size={14} /> }
+    case 'collab_invite':
+      return { text: 'invited you to collaborate on a post', icon: <Users size={14} /> }
     default:
       return { text: 'sent you a notification', icon: <Bell size={14} /> }
   }
