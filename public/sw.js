@@ -58,15 +58,17 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
+      // Network first, but on a very slow connection use the saved shell after 4 seconds instead of showing nothing.
+      Promise.race([
+        fetch(request).then((response) => {
           if (response.ok) {
             const copy = response.clone()
             caches.open(SHELL).then((cache) => cache.put(BASE, copy))
           }
           return response
-        })
-        .catch(() => caches.match(BASE)),
+        }),
+        new Promise((resolve) => setTimeout(() => resolve(null), 4000)).then((x) => (x === null ? caches.match(BASE).then((hit) => hit || new Promise(() => {})) : x)),
+      ]).catch(() => caches.match(BASE)),
     )
     return
   }
