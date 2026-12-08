@@ -54,6 +54,7 @@
         // Recovery for a stale copy of the app (after an update the old files are gone from the server): clear saved files and
         // service worker, then reload through a fresh address so the phone cannot reuse its saved page. At most once every 2 minutes.
         window.__icRecover = function () {
+          if (navigator.onLine === false) return false // offline: keep the saved copy, clearing it would make things worse
           var last = 0
           try { last = Number(sessionStorage.getItem('ic.bootRetry') || 0) } catch (e) {}
           if (Date.now() - last < 120000) return false
