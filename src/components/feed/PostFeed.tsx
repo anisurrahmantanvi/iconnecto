@@ -14,6 +14,7 @@ import {
   fetchSavedPosts,
   fetchUserPosts,
   searchPosts,
+  fetchCollectionPosts,
 } from '@/services/posts'
 import { fetchPagePosts } from '@/services/pages'
 
@@ -24,6 +25,7 @@ export type PostSource =
   | { kind: 'community'; communityId: string }
   | { kind: 'page'; pageId: string }
   | { kind: 'saved' }
+  | { kind: 'collection'; collectionId: string }
   | { kind: 'search'; query: string }
   | { kind: 'discover' }
   | { kind: 'favorites' }
@@ -53,6 +55,7 @@ export function PostFeed({ source, empty, refreshKey = 0, canModerate = false, r
           case 'community': return fetchCommunityPosts(me.id, source.communityId, cursor)
           case 'page': return fetchPagePosts(me.id, source.pageId, cursor)
           case 'saved': return fetchSavedPosts(me.id, cursor)
+          case 'collection': return fetchCollectionPosts(me.id, source.collectionId, cursor)
           case 'search': return searchPosts(me.id, source.query, cursor)
           case 'discover': return discoverPosts(me.id, cursor)
           case 'favorites': return fetchFavoritePosts(me.id)

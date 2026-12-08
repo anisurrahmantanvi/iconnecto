@@ -104,6 +104,20 @@ export async function fetchSavedPosts(userId: string, cursor: string | null): Pr
   return { items, nextCursor: rows.length === PAGE_SIZE ? rows[rows.length - 1].created_at : null }
 }
 
+export async function fetchCollectionPosts(userId: string, collectionId: string, cursor: string | null): Promise<Page<PostView>> {
+  let q = supabase
+    .from('saved_collection_items')
+    .select(`created_at, post:posts(${POST_SELECT})`)
+    .eq('collection_id', collectionId)
+    .order('created_at', { ascending: false })
+    .limit(PAGE_SIZE)
+  if (cursor) q = q.lt('created_at', cursor)
+  const rows = check(await q) as unknown as { created_at: string; post: Post | null }[]
+  const posts = rows.map((r) => r.post).filter((p): p is Post => !!p)
+  const items = await hydratePosts(posts, userId)
+  return { items, nextCursor: rows.length === PAGE_SIZE ? rows[rows.length - 1].created_at : null }
+}
+
 export interface NewPost {
   content: string
   files: File[]
