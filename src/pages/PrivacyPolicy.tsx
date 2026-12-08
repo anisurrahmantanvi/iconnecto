@@ -5,7 +5,7 @@ import { Logo } from '@/components/ui/Logo'
 /** Where people can reach the owner about privacy. Fill this in before publishing to an app store; the line is hidden while it is empty. */
 const CONTACT_EMAIL = ''
 
-const UPDATED = '29 November 2026'
+const UPDATED = '8 December 2026'
 
 /** Public page (no sign-in needed) so an app store and users can read it. */
 export default function PrivacyPolicyPage() {
@@ -33,10 +33,27 @@ export default function PrivacyPolicyPage() {
             <li><strong>Activity status:</strong> when you were last active, so friends can see "Online". You can turn this off in Settings → Privacy and security.</li>
             <li><strong>Calls:</strong> when you call someone, the app stores the call's status and technical set-up messages so the call can connect. Voice and video go directly between the two phones where possible. We do not record calls.</li>
             <li><strong>Sign-in records:</strong> when you sign in or open the app, we record your IP address and your device or browser type, for security and to stop abuse. You can see your own records in Settings → Login activity. We keep them for 90 days and then delete them. Only an iConnecto administrator investigating abuse can look at another person's records, and each look is logged. We do not sell them or use them for advertising, and we do not work out your location from them.</li>
-            <li><strong>Chat attachments:</strong> photos, files, audio and voice messages you send are stored in a private storage area that only the members of that chat can open. A shared location, contact card or event is stored inside the message text. Attachments are not removed automatically when a message disappears, and are not scanned. Your location is read only when you choose to send it.</li>
+            <li><strong>Chat attachments:</strong> photos, files, audio and voice messages you send are stored in a private storage area that only the members of that chat can open. A shared location, contact card or event is stored inside the message text. Attachments are not removed automatically when a message disappears. Photos and files sent in chats are not scanned. Your location is read only when you choose to send it.</li>
             <li><strong>Safe Deal chats:</strong> when you create or join a Safe Deal, the deal title, terms, amount note and messages are stored. Every iConnecto administrator is added to the deal as a mediator and can read it. iConnecto does not hold or move money and cannot guarantee payment or delivery. Deal messages cannot be edited or deleted.</li>
             <li><strong>Notifications:</strong> a push token that identifies your phone so we can send alerts for messages, calls, likes, comments and followers.</li>
           </ul>
+
+          <h2 className="section-title">View-once photos</h2>
+          <p>
+            When you send a photo as "view once", it is kept in the same private chat storage. The other person opens it by pressing and
+            holding, and can see it for 15 seconds in total. Our server records that they opened it, will not give them the photo again
+            after that, and deletes the file shortly after everyone else in the chat has seen it. The app asks Android to block screenshots
+            and screen recording while the photo is open, but this cannot be guaranteed: nobody can stop someone from photographing the screen
+            with another device. Only send view-once photos to people you trust.
+          </p>
+
+          <h2 className="section-title">Automatic safety check (AI)</h2>
+          <p>
+            To keep the app safe, new posts (text and photos), stories (photo and text), profile photos, cover photos and reel captions are
+            checked automatically by an AI service (Google Gemini) for sexual content. The image and text are sent to Google only for this
+            check. If something looks unsafe, it is flagged for an iConnecto administrator, who reviews it and may hide it or remove it.
+            The AI does not make the final decision. Chat messages, comments, calls and reel videos are not part of this check.
+          </p>
 
           <h2 className="section-title">What we do not do</h2>
           <ul>
@@ -53,6 +70,7 @@ export default function PrivacyPolicyPage() {
 
           <h2 className="section-title">Who handles your information</h2>
           <ul>
+            <li><strong>Google Gemini</strong> performs the automatic safety check above and powers the in-app AI assistant. What you type to the assistant is sent to Google to get a reply.</li>
             <li><strong>Supabase</strong> stores the database, sign-in, uploaded files and real-time messages for iConnecto.</li>
             <li><strong>Google Firebase Cloud Messaging</strong> delivers push notifications. A notification's text, such as the beginning of a message, passes through Google to reach your phone.</li>
             <li><strong>Google (STUN)</strong> helps two phones find each other for a call, which shares network addresses needed to connect.</li>
