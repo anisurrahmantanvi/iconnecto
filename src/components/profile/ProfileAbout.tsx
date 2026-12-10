@@ -15,6 +15,9 @@ function Item({ icon, label, value }: { icon: ReactNode; label: string; value: s
 }
 
 /** "About" card on a profile: introduction, work/education, places, personal details. Sections appear only when filled in. */
+/** The bio is already shown at the top of the profile; showing it again here made it appear twice. */
+const SHOW_INTRO = false
+
 export function ProfileAbout({ about, joinedAt, bio, isMe }: { about: About | null; joinedAt: string; bio?: string | null; isMe?: boolean }) {
   const joined = new Date(joinedAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
   const pro = about?.work || about?.education
@@ -25,7 +28,7 @@ export function ProfileAbout({ about, joinedAt, bio, isMe }: { about: About | nu
         {isMe ? <Link to="/settings/profile" className="ab-edit"><Pencil size={14} aria-hidden /> Edit</Link> : null}
       </header>
 
-      {bio?.trim() ? (
+      {SHOW_INTRO && bio?.trim() ? (
         <div className="ab-sec">
           <span className="ab-kicker">INTRODUCTION</span>
           <p className="ab-intro">{bio.trim()}</p>
