@@ -325,7 +325,7 @@ html { overflow-x: hidden; max-width: 100%; }
 .profile-head { overflow-x: clip; max-width: 100vw; }
 
 /* Tap the empty cover area above the name to open the cover photo. */
-.profile-cover__hit { position: absolute; left: 0; right: 0; top: 0; height: 90px; background: transparent; border: 0; padding: 0; z-index: 1; cursor: pointer; }
+.profile-cover__hit { position: absolute; left: 0; right: 0; top: 0; height: 70px; background: transparent; border: 0; padding: 0; z-index: 1; cursor: pointer; }
 .profile-top .profile-id, .profile-top .profile-ring { position: relative; z-index: 2; }
 
 /* Minimised call: green bar at the top of every screen. Tap it to return to the call. */

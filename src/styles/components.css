@@ -433,12 +433,12 @@ img.emoji {
 .profile-head { position: relative; z-index: 2; padding: var(--space-4); text-align: left; display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 /* Cover photo sits behind the top of the card and fades into the card colour, so the name below stays readable. */
 .profile-cover {
-  position: absolute; inset: 0 0 auto 0; height: 230px; pointer-events: none; overflow: hidden; border-radius: var(--r-lg) var(--r-lg) 0 0;
+  position: absolute; inset: 0 0 auto 0; height: 150px; pointer-events: none; overflow: hidden; border-radius: var(--r-lg) var(--r-lg) 0 0;
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent-2) 45%, transparent));
   -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 92%); mask-image: linear-gradient(to bottom, #000 30%, transparent 92%);
 }
 .profile-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.profile-top { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 96px; }
+.profile-top { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 44px; }
 .profile-id { min-width: 0; }
 .profile-id h1 { font-size: 32px; font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
 /* Plain border on purpose: a coloured ring is reserved for "has a story" later. */
