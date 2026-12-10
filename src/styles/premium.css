@@ -97,3 +97,17 @@ html.obsidian .tab[aria-selected='true'] { background: rgba(139, 92, 255, .28); 
 .once-view__hint { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); text-align: center; color: rgba(255, 255, 255, .85); font-size: 1.05rem; }
 .once-view__bar { position: absolute; left: 16px; right: 70px; top: max(30px, calc(env(safe-area-inset-top) + 16px)); height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 .once-view__bar > span { display: block; height: 100%; background: #fff; }
+
+/* Profile: more compact header stats and About card, so the composer and posts sit higher. */
+.profile-head .stats > * { padding: 6px 4px; border-radius: 12px; }
+.profile-head .stats strong { font-size: 16px; line-height: 1.2; }
+.profile-head .stats span { font-size: 12px; }
+.ab-head h2 { font-size: 17px; }
+.ab-sec { padding: 8px 0; }
+.ab-sec h3 { font-size: 15px; margin: 0 0 6px; }
+.ab-intro { font-size: 15px; margin-top: 4px; }
+.ab-list { gap: 8px; }
+.ab-item { gap: 10px; }
+.ab-item__text strong { font-size: 14.5px; }
+.ab-grid { gap: 8px; }
+.ab-cell strong { font-size: 15px; margin-top: 2px; }

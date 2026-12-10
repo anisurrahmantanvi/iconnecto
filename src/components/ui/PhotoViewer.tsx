@@ -14,7 +14,7 @@ const MIN = 1
 const MAX = 6
 
 /**
- * Full-screen photo viewer. Pinch with two fingers to zoom in and out, drag to move a zoomed photo, double-tap to zoom,
+ * Full-screen photo viewer. Pinch with two fingers to zoom in and out, drag to move a zoomed photo, double-tap to zoom, tap once to close,
  * and swipe sideways (when not zoomed) to change photo.
  */
 export function PhotoViewer({ urls, index, onIndexChange, onClose }: PhotoViewerProps) {
@@ -24,6 +24,7 @@ export function PhotoViewer({ urls, index, onIndexChange, onClose }: PhotoViewer
   const pinch = useRef<{ d: number; s: number; x: number; y: number } | null>(null)
   const drag = useRef<{ x: number; y: number; moved: number; sx: number } | null>(null)
   const lastTap = useRef({ t: 0, x: 0, y: 0 })
+  const closeTimer = useRef<number | null>(null)
   const open = index !== null
 
   const limit = (s: number, x: number, y: number) => {
@@ -95,11 +96,19 @@ export function PhotoViewer({ urls, index, onIndexChange, onClose }: PhotoViewer
       const now = Date.now()
       const t = lastTap.current
       if (now - t.t < 300 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 40) {
+        // Double tap: zoom in / out (and cancel the pending close of the first tap).
+        if (closeTimer.current) { window.clearTimeout(closeTimer.current); closeTimer.current = null }
         setView(view.s > 1.05 ? { s: 1, x: 0, y: 0 } : zoomAt(2.5, e.clientX, e.clientY))
         lastTap.current = { t: 0, x: 0, y: 0 }
-      } else lastTap.current = { t: now, x: e.clientX, y: e.clientY }
+      } else {
+        lastTap.current = { t: now, x: e.clientX, y: e.clientY }
+        // Single tap: close, unless a second tap follows within 300 ms.
+        closeTimer.current = window.setTimeout(() => { closeTimer.current = null; onClose() }, 300)
+      }
     }
   }
+
+  useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current) }, [])
 
   useEffect(() => {
     if (!open) return
