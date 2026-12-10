@@ -53,7 +53,10 @@ export default function EditProfilePage() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([import('@/data/bdPlaces'), import('@/data/bdEducation')]).then(([p, e]) => {
-      placeList = p.PLACES.map(([en, bn]) => ({ en, bn }))
+      // Suggestions are short ("Madarganj, Jamalpur" or "Jamalpur"): no division and no country are added automatically.
+      const short = (t: string) => { const a = t.split(', '); return (a.length >= 4 ? a.slice(0, 2) : a.slice(0, 1)).join(', ') }
+      const seen = new Set<string>()
+      placeList = p.PLACES.map(([en, bn]) => ({ en: short(en), bn: short(bn) })).filter((x) => (seen.has(x.en) ? false : (seen.add(x.en), true)))
       schoolList = e.INSTITUTIONS.map(([en, bn, alt]) => ({ en, bn, alt }))
       if (!cancelled) setLists((n) => n + 1)
     })
