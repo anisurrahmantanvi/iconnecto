@@ -8,7 +8,7 @@ export const MAX_MESSAGE_LENGTH = 4000
 export const EDIT_WINDOW_MS = 2 * 60 * 1000
 
 const BASE_COLS = 'id, chat_id, sender_id, content, created_at'
-const FULL_COLS = `${BASE_COLS}, kind, edited_at, forwarded`
+const FULL_COLS = `${BASE_COLS}, kind, edited_at, forwarded, via`
 
 export async function listChats(): Promise<ChatSummary[]> {
   const rows = check(await supabase.rpc('my_chats')) as ChatSummary[] | null
