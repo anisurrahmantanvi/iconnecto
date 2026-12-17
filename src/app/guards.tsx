@@ -1,3 +1,4 @@
+import { activateIconnecto } from '@/services/profiles'
 import { amIDeactivated, cancelAccountDeletion, myDeletionDate, reactivateAccount } from '@/services/deactivation'
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -63,8 +64,10 @@ export function ConfigGate({ children }: { children: React.ReactNode }) {
 
 /** Redirects to /login when signed out; waits for session restore so a refresh does not flash the login page. */
 export function ProtectedRoute() {
-  const { session, loading, profileError, retryProfile, signOut } = useAuth()
+  const { session, loading, profile, profileError, retryProfile, signOut } = useAuth()
   const location = useLocation()
+  const [activating, setActivating] = useState(false)
+  const [activateError, setActivateError] = useState<string | null>(null)
   // null = not checked yet, '' = no second step needed, otherwise the factor to ask for.
   const [mfa, setMfa] = useState<string | null>(null)
   const uid = session?.user.id ?? ''
@@ -127,6 +130,32 @@ export function ProtectedRoute() {
           <p className="muted">{profileError}</p>
           <Button variant="primary" onClick={retryProfile}>Try again</Button>
           <Button variant="ghost" onClick={() => void signOut()}>Sign out</Button>
+        </GlassPanel>
+      </div>
+    )
+  }
+  if (session && profile?.icell_only) {
+    return (
+      <div className="auth">
+        <GlassPanel className="auth__card" role="region" aria-label="Switch on iConnecto">
+          <h1>Switch on iConnecto?</h1>
+          <p className="muted">This account was made in iCell, so it is hidden here. Switching on iConnecto lets people find you, and gives you posts, friends and messages. You keep the same username and your iCell contacts.</p>
+          {activateError ? <p role="alert" className="small" style={{ color: 'var(--danger)' }}>{activateError}</p> : null}
+          <Button
+            variant="primary"
+            disabled={activating}
+            onClick={() => {
+              setActivating(true)
+              setActivateError(null)
+              void activateIconnecto()
+                .then(() => retryProfile())
+                .catch(() => setActivateError('Could not switch it on. Please try again.'))
+                .finally(() => setActivating(false))
+            }}
+          >
+            {activating ? 'Switching on…' : 'Switch on iConnecto'}
+          </Button>
+          <Button variant="ghost" onClick={() => void signOut()}>Not now, sign out</Button>
         </GlassPanel>
       </div>
     )

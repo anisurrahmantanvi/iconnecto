@@ -11,6 +11,8 @@ export interface Profile {
   following_count: number
   posts_count: number
   created_at: string
+  /** True for an account made inside iCell until the person switches iConnecto on. */
+  icell_only?: boolean
 }
 
 export type RelationshipStatus = 'single' | 'married'
