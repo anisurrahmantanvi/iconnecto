@@ -11,8 +11,6 @@ export interface Profile {
   following_count: number
   posts_count: number
   created_at: string
-  /** True for an account made inside iCell until the person switches iConnecto on. */
-  icell_only?: boolean
 }
 
 export type RelationshipStatus = 'single' | 'married'
@@ -120,8 +118,6 @@ export interface Message {
   kind?: 'text' | 'call'
   edited_at?: string | null
   forwarded?: boolean
-  /** 'icell' when the message was sent from the iCell app. */
-  via?: 'icell' | null
 }
 
 export interface MessageReaction {

@@ -24,11 +24,6 @@ export async function loadOrCreateMyProfile(userId: string): Promise<Profile> {
   return full
 }
 
-/** Switches iConnecto on for an account that was made inside iCell. */
-export async function activateIconnecto(): Promise<void> {
-  check(await supabase.rpc('activate_iconnecto'))
-}
-
 export async function isUsernameAvailable(username: string): Promise<boolean> {
   const res = await supabase.rpc('username_available', { p_username: username })
   return check(res) === true
