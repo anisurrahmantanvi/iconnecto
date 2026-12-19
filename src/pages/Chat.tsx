@@ -530,7 +530,7 @@ export default function ChatPage() {
                     if (pa.att) return (<><AttBubble att={pa.att} messageId={m.id} />{pa.text ? <RichText text={pa.text} jumbo /> : null}</>)
                     return (<><RichText text={lid ? m.content.replace(/https?:\/\/\S+\/market\/\S+/i, '').trim() : m.content} jumbo /><LinkCard text={m.content} /></>)
                   })()}
-                  <div className="bubble__time">{m.edited_at ? 'edited · ' : ''}{clockTime(m.created_at)}</div>
+                  <div className="bubble__time">{m.via === 'icell' ? <span className="bubble__ic" title="Sent from iCell" aria-label="Sent from iCell">ic</span> : null}{m.edited_at ? 'edited · ' : ''}{clockTime(m.created_at)}</div>
                 </div>
               </div>
               {mine && seenAt && m.id === lastMineId && new Date(seenAt).getTime() >= new Date(m.created_at).getTime() ? (

@@ -118,6 +118,8 @@ export interface Message {
   kind?: 'text' | 'call'
   edited_at?: string | null
   forwarded?: boolean
+  /** 'icell' when the message was sent from the iCell app. */
+  via?: 'icell' | null
 }
 
 export interface MessageReaction {
