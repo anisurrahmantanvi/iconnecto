@@ -26,6 +26,32 @@ function usernameFromName(name: string): string {
   return base + digits
 }
 
+/** iCell has its own accounts. Try a few names so the one we pick is also free there (it only answers yes or no, usernames are public). If iCell cannot be reached, the first name is used. */
+const ICELL_URL = 'https://igfgcrskkcsnioedsoku.supabase.co'
+const ICELL_PUBLISHABLE_KEY = 'sb_publishable_EXWDhrUJd-YXO5lDP3twaw_SG-DwDdI'
+async function freeInIcell(u: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${ICELL_URL}/rest/v1/rpc/username_available`, {
+      method: 'POST',
+      headers: { apikey: ICELL_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_username: u }),
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!r.ok) return true
+    return (await r.json()) !== false
+  } catch {
+    return true
+  }
+}
+async function freeUsername(name: string): Promise<string> {
+  let u = usernameFromName(name)
+  for (let i = 0; i < 5; i++) {
+    if (await freeInIcell(u)) return u
+    u = usernameFromName(name)
+  }
+  return u
+}
+
 /**
  * Sign up in small steps: your name, your email, a password, then the code we email you.
  * No username is asked for: one is made from your name plus random digits (never from your email, so nobody can
@@ -71,7 +97,7 @@ export default function SignupPage() {
     if (password !== confirm) return setError('The two passwords do not match.')
     setBusy(true)
     try {
-      const { needsEmailConfirmation } = await signUp({ email, password, username: usernameFromName(displayName), displayName })
+      const { needsEmailConfirmation } = await signUp({ email, password, username: await freeUsername(displayName), displayName })
       if (needsEmailConfirmation) {
         setSentTo(email.trim())
         setCooldown(30)
