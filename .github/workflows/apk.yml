@@ -79,10 +79,28 @@ jobs:
           else
             echo "::warning title=No Firebase config::Repository secret GOOGLE_SERVICES_JSON is missing, so this APK cannot receive push notifications."
           fi
-      - name: Build debug APK
+      - name: Build APK (signed with the release key when its secrets exist, otherwise debug)
+        env:
+          KS_B64: ${{ secrets.ICONNECTO_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ICONNECTO_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ICONNECTO_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ICONNECTO_KEY_PASSWORD }}
         run: |
           cd android
-          if ! ./gradlew assembleDebug --no-daemon --stacktrace > ../gradle.log 2>&1; then
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ] && [ -n "$KS_KEYPASS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/iconnecto-release.jks"
+            echo "Signing with the release key"
+            ok=0
+            ./gradlew assembleRelease --no-daemon --stacktrace "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/iconnecto-release.jks" "-Pandroid.injected.signing.store.password=$KS_PASS" "-Pandroid.injected.signing.key.alias=$KS_ALIAS" "-Pandroid.injected.signing.key.password=$KS_KEYPASS" > ../gradle.log 2>&1 && ok=1
+            rm -f "$RUNNER_TEMP/iconnecto-release.jks"
+            echo "APK_PATH=android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
+          else
+            echo "No release key set: debug build"
+            ok=0
+            ./gradlew assembleDebug --no-daemon --stacktrace > ../gradle.log 2>&1 && ok=1
+            echo "APK_PATH=android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+          fi
+          if [ "$ok" != "1" ]; then
             msg=$(grep -E "error:|What went wrong|Caused by|FAILURE|Could not|not found|Unsupported|Execution failed" -A3 ../gradle.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Gradle failed::$msg"
             exit 1
@@ -90,10 +108,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: iconnecto-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.APK_PATH }}
       - name: Publish the APK on a separate branch
         run: |
-          mkdir /tmp/pub && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/pub/iConnecto.apk && cd /tmp/pub
+          mkdir /tmp/pub && cp "$APK_PATH" /tmp/pub/iConnecto.apk && cd /tmp/pub
           git init -q -b built-apk
           git config user.name github-actions && git config user.email actions@github.com
           git add . && git commit -q -m "APK"
