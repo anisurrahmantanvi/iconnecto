@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { safeSrc } from '@/lib/safeSrc'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Film, Globe, ImagePlus, Lock, MapPin, Music, Smile, Users, X } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
@@ -249,7 +250,7 @@ export default function CreatePage() {
             <div className="upload-grid" aria-label="Attached photos">
               {previews.map((src, i) => (
                 <div className="thumb" key={src}>
-                  <img src={src} alt={`Attachment ${i + 1}`} />
+                  <img src={safeSrc(src)} alt={`Attachment ${i + 1}`} />
                   <button type="button" aria-label={`Remove photo ${i + 1}`} disabled={busy} onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))}><X size={16} /></button>
                 </div>
               ))}
@@ -273,7 +274,7 @@ export default function CreatePage() {
                 <p className={text.trim() ? 'cp-prev__text' : 'cp-prev__text muted'}>{text.trim() || 'No text'}</p>
                 {previews.length ? (
                   <div className="upload-grid" aria-label="Attached photos">
-                    {previews.map((src, i) => (<div className="thumb" key={src}><img src={src} alt={`Attachment ${i + 1}`} /></div>))}
+                    {previews.map((src, i) => (<div className="thumb" key={src}><img src={safeSrc(src)} alt={`Attachment ${i + 1}`} /></div>))}
                   </div>
                 ) : null}
               </div>

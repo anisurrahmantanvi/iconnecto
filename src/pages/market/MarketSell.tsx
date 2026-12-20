@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
+import { safeSrc } from '@/lib/safeSrc'
 import { useNavigate } from 'react-router-dom'
 import { ImagePlus, X } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
@@ -69,7 +70,7 @@ export default function MarketSellPage() {
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           {files.map((f, i) => (
             <span key={f.url} style={{ position: 'relative', width: 84, height: 84, borderRadius: 12, overflow: 'hidden' }}>
-              <img src={f.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={safeSrc(f.url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               <button type="button" className="icon-btn" aria-label="Remove photo" onClick={() => drop(i)} style={{ position: 'absolute', top: 2, right: 2, background: '#0008', color: '#fff' }}><X size={14} /></button>
             </span>
           ))}

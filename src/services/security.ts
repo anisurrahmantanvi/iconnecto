@@ -14,7 +14,7 @@ export function deviceKey(): string {
     }
     return k
   } catch {
-    return 'session-' + Math.random().toString(36).slice(2, 12)
+    return 'session-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')
   }
 }
 

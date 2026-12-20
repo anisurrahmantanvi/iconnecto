@@ -1,3 +1,4 @@
+import { safeSrc } from '@/lib/safeSrc'
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -125,7 +126,7 @@ export function ImageCropper({ file, aspect, round, title, outWidth, onCancel, o
           style={{ position: 'relative', width: '100%', height: size.h, overflow: 'hidden', background: '#000', borderRadius: round ? '50%' : 14, touchAction: 'none', cursor: 'grab', maxWidth: round ? 300 : undefined, margin: round ? '0 auto' : undefined }}
         >
           {src && nat ? (
-            <img src={src} alt="" draggable={false} style={{ position: 'absolute', left: 0, top: 0, width: nat.w * scale, height: nat.h * scale, transform: `translate(${off.x}px, ${off.y}px)`, maxWidth: 'none', userSelect: 'none', pointerEvents: 'none' }} />
+            <img src={safeSrc(src)} alt="" draggable={false} style={{ position: 'absolute', left: 0, top: 0, width: nat.w * scale, height: nat.h * scale, transform: `translate(${off.x}px, ${off.y}px)`, maxWidth: 'none', userSelect: 'none', pointerEvents: 'none' }} />
           ) : null}
         </div>
         <p className="small muted" style={{ textAlign: 'center' }}>Drag to move. Pinch or use the slider to zoom.</p>

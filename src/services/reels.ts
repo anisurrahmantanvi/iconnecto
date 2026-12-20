@@ -85,7 +85,7 @@ export async function createReel(userId: string, file: File, caption: string, se
   const seconds = await videoDuration(file).catch(() => 0)
   if (seconds > MAX_REEL_SECONDS + 1) throw new Error(`Reels can be up to ${MAX_REEL_SECONDS} seconds.`)
   const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4'
-  const path = `${userId}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const path = `${userId}/${Date.now().toString(36)}${Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('')}.${ext}`
   const up = await supabase.storage.from('reel-videos').upload(path, file, { contentType: file.type, upsert: false })
   if (up.error) throw new Error(/bucket not found/i.test(up.error.message) ? NOT_READY : up.error.message)
   const url = supabase.storage.from('reel-videos').getPublicUrl(path).data.publicUrl

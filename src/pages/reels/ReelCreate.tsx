@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { safeSrc } from '@/lib/safeSrc'
 import { useNavigate } from 'react-router-dom'
 import { Film, X } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
@@ -55,7 +56,7 @@ export default function ReelCreatePage() {
           <div className="stack">
             {preview ? (
               <div style={{ position: 'relative' }}>
-                <video src={preview} controls playsInline muted style={{ width: '100%', maxHeight: '55dvh', borderRadius: 14, background: '#000' }} />
+                <video src={safeSrc(preview)} controls playsInline muted style={{ width: '100%', maxHeight: '55dvh', borderRadius: 14, background: '#000' }} />
                 <button type="button" aria-label="Remove video" disabled={busy} onClick={() => setFile(null)} className="icon-btn" style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.55)', color: '#fff' }}><X size={18} /></button>
               </div>
             ) : (

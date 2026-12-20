@@ -17,7 +17,7 @@ type Step = 1 | 2 | 3
 function usernameFromName(name: string): string {
   const letters = name.normalize('NFKD').replace(/[^A-Za-z]/g, '').toLowerCase().slice(0, 13)
   const base = letters.length >= 3 ? letters : 'user'
-  const digits = String(Math.floor(Math.random() * 90) + 10)
+  const digits = String((crypto.getRandomValues(new Uint32Array(1))[0] % 90) + 10)
   return base + digits
 }
 

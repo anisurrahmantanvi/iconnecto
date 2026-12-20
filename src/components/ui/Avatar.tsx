@@ -1,3 +1,4 @@
+import { safeSrc } from '@/lib/safeSrc'
 import { useState } from 'react'
 
 interface AvatarProps {
@@ -12,7 +13,7 @@ export function Avatar({ src, name, size = 'md' }: AvatarProps) {
   return (
     <span className={`${cls}${src && !failed ? '' : ' avatar--default'}`} aria-hidden={!name}>
       {src && !failed ? (
-        <img src={src} alt={name ? `${name}'s avatar` : ''} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        <img src={safeSrc(src)} alt={name ? `${name}'s avatar` : ''} loading="lazy" decoding="async" onError={() => setFailed(true)} />
       ) : (
         <svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden focusable="false">
           <circle cx="20" cy="15" r="7.5" fill="currentColor" />

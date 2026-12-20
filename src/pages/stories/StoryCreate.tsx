@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
+import { safeSrc } from '@/lib/safeSrc'
 import { useNavigate } from 'react-router-dom'
 import { ImagePlus, X } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
@@ -65,7 +66,7 @@ export default function StoryCreatePage() {
         {err ? <ErrorBanner>{err}</ErrorBanner> : null}
         <GlassPanel padded>
           <div style={{ position: 'relative', aspectRatio: '9 / 16', maxHeight: '60vh', margin: '0 auto', borderRadius: 16, overflow: 'hidden', background: bg, display: 'grid', placeItems: 'center' }}>
-            {preview ? <img src={preview} alt="Story preview" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+            {preview ? <img src={safeSrc(preview)} alt="Story preview" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
             {text ? <p style={{ position: 'relative', color: '#fff', fontSize: 22, fontWeight: 700, textAlign: 'center', padding: 20, textShadow: preview ? '0 1px 4px rgba(0,0,0,.7)' : undefined, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{text}</p> : <span style={{ color: '#fff9' }}>{preview ? '' : 'Preview'}</span>}
             {preview ? <button type="button" className="icon-btn" aria-label="Remove photo" onClick={clear} style={{ position: 'absolute', top: 8, right: 8, background: '#0008', color: '#fff' }}><X size={18} /></button> : null}
           </div>
