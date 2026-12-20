@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { addSearch, clearSearchHistory, getSearchHistory, removeSearch } from '@/lib/searchHistory'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, Sparkles, Users } from 'lucide-react'
+import { Handshake, Plus, Sparkles, Users } from 'lucide-react'
 import type { Page, ProfileLite } from '@/types/db'
 import { useMe } from '@/app/AuthProvider'
 import { CommunityList } from '@/components/communities/CommunityList'
@@ -15,6 +15,31 @@ import { useAsync, useDebounce } from '@/hooks/common'
 import { searchProfiles, suggestedProfiles, trendingTags } from '@/services/profiles'
 
 type Tab = 'all' | 'people' | 'posts' | 'communities'
+
+/** Safe Deal and iConnecto AI are not pinned in Messages any more. Typing a matching word in search brings them up. */
+const TOOLS = [
+  { to: '/deals', label: 'Safe Deal', hint: 'Make a deal with an iConnecto admin as mediator', words: ['safe deal', 'deal', 'safe', 'mediator', 'escrow'], icon: <Handshake size={24} /> },
+  { to: '/ai', label: 'iConnecto AI', hint: 'Ask me anything. Free.', words: ['iconnecto ai', 'ai', 'assistant', 'chatbot', 'ask'], icon: <Sparkles size={24} /> },
+]
+function ToolShortcuts({ q }: { q: string }) {
+  const t = q.trim().toLowerCase()
+  if (t.length < 2) return null
+  const hits = TOOLS.filter((x) => x.words.some((w) => w.startsWith(t) || w === t.replace(/s$/, '')) || x.label.toLowerCase().includes(t))
+  if (hits.length === 0) return null
+  return (
+    <div className="glass" role="list" aria-label="Tools">
+      {hits.map((x) => (
+        <Link key={x.to} to={x.to} role="listitem" className="list-row list-row--link" aria-label={x.label}>
+          <span className="ai-row__avatar" aria-hidden>{x.icon}</span>
+          <div className="grow" style={{ minWidth: 0 }}>
+            <strong className="truncate">{x.label}</strong>
+            <span className="small muted" style={{ display: 'block' }}>{x.hint}</span>
+          </div>
+        </Link>
+      ))}
+    </div>
+  )
+}
 
 export default function DiscoverPage() {
   const me = useMe()
@@ -85,6 +110,7 @@ export default function DiscoverPage() {
           value={q}
           onChange={setQ}
         />
+        <ToolShortcuts q={q} />
         {!q && trending.data?.length ? (
           <div className="col">
             <strong>Trending #</strong>
