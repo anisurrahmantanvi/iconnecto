@@ -24,7 +24,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ inputs.supabase_url }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.publishable_key }}
       - run: cd dist && zip -qr ../iconnecto-dist.zip .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: iconnecto-dist
           path: iconnecto-dist.zip
