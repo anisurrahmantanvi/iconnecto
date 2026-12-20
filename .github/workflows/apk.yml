@@ -97,6 +97,15 @@ jobs:
             echo "Signing with the release key"
             ok=0
             ./gradlew assembleRelease --no-daemon --stacktrace "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/iconnecto-release.jks" "-Pandroid.injected.signing.store.password=$KS_PASS" "-Pandroid.injected.signing.key.alias=$KS_ALIAS" "-Pandroid.injected.signing.key.password=$KS_KEYPASS" > ../gradle.log 2>&1 && ok=1
+            if [ "$ok" = "1" ]; then
+              # Also build the Android App Bundle (.aab) that Google Play asks for; a problem here must not stop the APK.
+              if ./gradlew bundleRelease --no-daemon --stacktrace "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/iconnecto-release.jks" "-Pandroid.injected.signing.store.password=$KS_PASS" "-Pandroid.injected.signing.key.alias=$KS_ALIAS" "-Pandroid.injected.signing.key.password=$KS_KEYPASS" > ../gradle-aab.log 2>&1; then
+                echo "AAB_PATH=android/app/build/outputs/bundle/release/app-release.aab" >> "$GITHUB_ENV"
+              else
+                echo "::warning title=AAB not built::bundleRelease failed, the APK is fine. See the log."
+                tail -30 ../gradle-aab.log
+              fi
+            fi
             rm -f "$RUNNER_TEMP/iconnecto-release.jks"
             echo "APK_PATH=android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
           else
@@ -113,10 +122,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: iconnecto-apk
-          path: ${{ env.APK_PATH }}
+          path: |
+            ${{ env.APK_PATH }}
+            ${{ env.AAB_PATH }}
       - name: Publish the APK on a separate branch
         run: |
-          mkdir /tmp/pub && cp "$APK_PATH" /tmp/pub/iConnecto.apk && cd /tmp/pub
+          mkdir /tmp/pub && cp "$APK_PATH" /tmp/pub/iConnecto.apk
+          if [ -n "$AAB_PATH" ] && [ -f "$AAB_PATH" ]; then cp "$AAB_PATH" /tmp/pub/iConnecto.aab; fi
+          cd /tmp/pub
           git init -q -b built-apk
           git config user.name github-actions && git config user.email actions@github.com
           git add . && git commit -q -m "APK"
