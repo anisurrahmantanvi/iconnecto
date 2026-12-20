@@ -79,6 +79,11 @@ jobs:
           else
             echo "::warning title=No Firebase config::Repository secret GOOGLE_SERVICES_JSON is missing, so this APK cannot receive push notifications."
           fi
+      - name: Set the app version (goes up on every build, so updates install over older ones)
+        run: |
+          code=$(( ${{ github.run_number }} + 100 ))
+          sed -i -E "s/versionCode [0-9]+/versionCode $code/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -nE "versionCode|versionName" android/app/build.gradle
       - name: Build APK (signed with the release key when its secrets exist, otherwise debug)
         env:
           KS_B64: ${{ secrets.ICONNECTO_KEYSTORE_BASE64 }}
