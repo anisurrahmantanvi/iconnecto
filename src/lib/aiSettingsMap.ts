@@ -3,9 +3,11 @@
  * and may add a [[go:/route|Label]] marker that the chat turns into a "Go" button.
  * Only screens that really exist are listed (see App.tsx routes). A marker whose route is not here is ignored.
  */
+import { SETTINGS_SECTIONS } from '@/pages/settings/settingsMenu'
+
 export interface AppPlace { to: string; label: string; where: string; about: string }
 
-export const APP_PLACES: AppPlace[] = [
+const CURATED: AppPlace[] = [
   { to: '/settings', label: 'Settings', where: 'Menu > Settings', about: 'all settings' },
   { to: '/settings/account', label: 'Account Center', where: 'Settings > Account Center', about: 'account, email, password, delete account' },
   { to: '/settings/profile', label: 'Edit profile', where: 'Settings > Profile Details', about: 'name, username, bio, profile photo' },
@@ -47,6 +49,18 @@ export const APP_PLACES: AppPlace[] = [
   { to: '/friend-requests', label: 'Friend requests', where: 'Friends', about: 'friend requests' },
   { to: '/deals', label: 'Safe Deal', where: 'Discover > search "Safe Deal"', about: 'a mediator joins a deal' },
 ]
+
+/** Screens added to the Settings menu later are picked up here by themselves, so this list cannot fall behind. */
+const known = new Set(CURATED.map((p) => p.to))
+const FROM_MENU: AppPlace[] = []
+for (const sec of SETTINGS_SECTIONS) {
+  for (const it of sec.items) {
+    if (!it.to || known.has(it.to)) continue
+    known.add(it.to)
+    FROM_MENU.push({ to: it.to, label: it.title, where: `Settings > ${sec.title}`, about: it.title })
+  }
+}
+export const APP_PLACES: AppPlace[] = [...CURATED, ...FROM_MENU]
 
 const ALLOWED = new Set(APP_PLACES.map((p) => p.to))
 export const isKnownPlace = (to: string): boolean => ALLOWED.has(to)
