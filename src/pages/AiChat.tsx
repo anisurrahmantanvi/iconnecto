@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { Download, ImagePlus, Mic, Palette, Share2, Send, Sparkles, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Download, ImagePlus, Mic, Palette, Share2, Send, Sparkles, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { canListen, canSpeak, listen, speak, speakable, stopListening, stopSpeaking, type VoiceLang } from '@/lib/voice'
 import { AiMarkdown } from '@/components/ui/AiMarkdown'
 import { compressImage } from '@/lib/attach'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { asksAboutSettings, settingsContext, splitGo } from '@/lib/aiSettingsMap'
 import { askAi, makeImage, type AiImage, type AiMessage } from '@/services/ai'
 
 const KEY = 'iconnecto.aiChat'
@@ -168,11 +170,13 @@ export default function AiChatPage() {
     setPhoto(null)
     setNote('')
     setBusy(true)
-    const r = await askAi(next, sent?.img, viaVoice)
+    // A settings question also carries the app guide (hidden from the user, not saved in the chat).
+    const forAi: AiMessage[] = asksAboutSettings(t) ? [...next.slice(0, -1), { ...next[next.length - 1], text: `${settingsContext()}\n\n${next[next.length - 1].text}` }] : next
+    const r = await askAi(forAi, sent?.img, viaVoice)
     setBusy(false)
     if (r.ok) {
       setMsgs([...next, { role: 'assistant', text: r.reply }])
-      if (viaVoice || speakOn) speak(speakable(r.reply), vlang)
+      if (viaVoice || speakOn) speak(speakable(splitGo(r.reply).text), vlang)
     }
     else setNote(NOTES[r.reason] ?? NOTES.error)
   }
@@ -208,7 +212,12 @@ export default function AiChatPage() {
             <Fragment key={i}>
               <div className="ai__msg ai__msg--assistant">
                 {m.img ? <img className="ai__pic" src={m.img} alt="AI-made picture" /> : null}
-                <AiMarkdown text={m.text} />
+                <AiMarkdown text={splitGo(m.text).text} />
+                {splitGo(m.text).go.length ? (
+                  <div className="ai__go">
+                    {splitGo(m.text).go.map((g) => <Link key={g.to} to={g.to} className="ai__gobtn">{g.label} <ArrowRight size={14} aria-hidden /> Go</Link>)}
+                  </div>
+                ) : null}
               </div>
               {m.img ? (
                 <div className="ai__tools">
@@ -216,7 +225,7 @@ export default function AiChatPage() {
                   <button type="button" className="ai__copy" onClick={() => { void saveOrShare(m.img as string, true).catch(() => undefined) }}><Share2 size={14} aria-hidden /> Share</button>
                 </div>
               ) : (
-                <button type="button" className="ai__copy" onClick={() => { void navigator.clipboard?.writeText(m.text).then(() => setNote('কপি হয়েছে।'), () => undefined) }}>Copy</button>
+                <button type="button" className="ai__copy" onClick={() => { void navigator.clipboard?.writeText(splitGo(m.text).text).then(() => setNote('কপি হয়েছে।'), () => undefined) }}>Copy</button>
               )}
             </Fragment>
           ) : (

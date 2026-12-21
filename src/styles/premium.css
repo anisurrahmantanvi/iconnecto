@@ -111,3 +111,8 @@ html.obsidian .tab[aria-selected='true'] { background: rgba(139, 92, 255, .28); 
 .ab-item__text strong { font-size: 14.5px; }
 .ab-grid { gap: 8px; }
 .ab-cell strong { font-size: 15px; margin-top: 2px; }
+
+/* AI: "Go" buttons that open the setting the AI is talking about */
+.ai__go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ai__gobtn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--pm-green); color: #fff; font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.ai__gobtn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
