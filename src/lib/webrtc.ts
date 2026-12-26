@@ -1,4 +1,4 @@
-import { getIceServers } from './env'
+import { loadIceServers } from './ice'
 import type { CallType } from '@/types/db'
 import { cleanMicrophone, tuneOpus, type CleanMic } from './callAudio'
 
@@ -42,6 +42,7 @@ export class CallEngine {
       throw Object.assign(new Error('Calling is not supported in this browser.'), { name: 'NotSupported' })
     }
     this.h.onState('getting-media')
+    const icePromise = loadIceServers() // fetched while the microphone permission is handled
     this.local = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true },
       video: this.type === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false,
@@ -52,7 +53,7 @@ export class CallEngine {
     }
     this.h.onLocalStream(this.local)
 
-    const pc = new RTCPeerConnection({ iceServers: getIceServers() })
+    const pc = new RTCPeerConnection({ iceServers: await icePromise })
     this.pc = pc
     // What we send: the cleaned microphone (if it could be set up) plus the camera. What you see of yourself stays the plain stream.
     this.clean = await cleanMicrophone(this.local)
